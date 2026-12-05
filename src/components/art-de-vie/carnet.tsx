@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ChipCount, chipClass, segmentClass, segmentGroupClass } from "./chip";
 import { ChevronDown, MapPin } from "lucide-react";
-import type { Address } from "@/data/art-de-vie";
+import { addressPhoto, type Address } from "@/data/art-de-vie";
 import { Photo } from "./cards";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -111,7 +111,7 @@ export function AddressCard({ address, large = false }: { address: Address; larg
       className="group block overflow-hidden rounded-[24px] bg-panel text-foreground transition-transform active:scale-[0.99] lg:rounded-[28px]"
     >
       <Photo
-        src={address.photo_url ?? undefined}
+        src={addressPhoto(address)}
         alt={address.name}
         category={address.category}
         className={cn("w-full", large ? "h-[300px] md:h-[360px]" : "h-[200px] md:h-[240px]")}

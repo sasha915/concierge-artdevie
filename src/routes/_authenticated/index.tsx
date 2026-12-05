@@ -12,6 +12,7 @@ import {
   formatShortDate,
   formatTime,
   imageFor,
+  addressPhoto,
   type Address,
   type Offer,
   type Profile,
@@ -115,7 +116,7 @@ function HomeAddress({ address }: { address: Address }) {
       params={{ addressId: address.id }}
       className="relative flex h-[300px] w-[236px] shrink-0 flex-col md:w-auto justify-between overflow-hidden rounded-[24px] bg-panel p-3 pb-[18px] text-foreground transition-transform active:scale-[0.98]"
     >
-      <Photo src={address.photo_url ?? undefined} alt={address.name} category={address.category} className="absolute inset-0 h-full" />
+      <Photo src={addressPhoto(address)} alt={address.name} category={address.category} className="absolute inset-0 h-full" />
       <span className="relative flex">
         <span className="dark-glass inline-flex h-[30px] items-center rounded-full px-3 text-[11px] font-semibold uppercase tracking-[0.13em]">{t(address.category)}</span>
       </span>
@@ -348,7 +349,7 @@ function MemberHome() {
           <div className="mt-4">
             {addressesPending ? <Skeleton className="h-60 bg-foreground/10" />
               : addresses.length ? addresses.slice(0, 3).map((a) => (
-                  <Row key={a.id} to="/adresses/$addressId" params={{ addressId: a.id }} image={a.photo_url ?? undefined} category={a.category} title={a.name} meta={a.city ?? ""} />
+                  <Row key={a.id} to="/adresses/$addressId" params={{ addressId: a.id }} image={addressPhoto(a)} category={a.category} title={a.name} meta={a.city ?? ""} />
                 ))
               : <EmptyState>{t("Aucune adresse pour le moment.")}</EmptyState>}
           </div>

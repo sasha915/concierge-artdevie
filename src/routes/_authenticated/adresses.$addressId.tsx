@@ -8,6 +8,7 @@ import { PillAction } from "@/components/art-de-vie/v3";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressesQuery } from "@/lib/adv-queries";
+import { addressPhoto } from "@/data/art-de-vie";
 import { useLang, t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/adresses/$addressId")({
@@ -50,7 +51,7 @@ function Page() {
       <div className="mx-auto max-w-[760px] md:max-w-none lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
         <div className="min-w-0 lg:col-span-8">
           <section className="relative -mx-2 -mt-3 h-[452px] overflow-hidden rounded-[28px] bg-panel text-foreground sm:mx-0 sm:mt-0 md:h-[420px] lg:h-[460px]">
-            <Photo src={a.photo_url ?? undefined} alt={a.name} category={a.category} hero className="absolute inset-0 h-full w-full" />
+            <Photo src={addressPhoto(a)} alt={a.name} category={a.category} hero className="absolute inset-0 h-full w-full" />
             <div className="absolute inset-x-4 top-4 flex items-center justify-between lg:inset-x-5 lg:top-5">
               <Button asChild variant="ghost" size="icon" className="dark-glass text-foreground hover:bg-primary-deep/70 md:hidden">
                 <Link to="/adresses" aria-label={t("Retour")}>

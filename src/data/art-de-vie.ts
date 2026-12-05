@@ -114,6 +114,21 @@ export function requestPhoto(item: { category: string; image_key?: string | null
   return imageFor(REQUEST_IMAGE[item.category]) ?? imageFor(item.image_key);
 }
 
+/**
+ * Photo d'une adresse du carnet (6 décembre) : la photo déposée dans ClickUp, sinon une photo d'ambiance
+ * de sa catégorie, prise parmi les visuels de l'application (aucune image reprise d'un site tiers).
+ */
+const ADDRESS_FALLBACK: Record<string, string> = {
+  Tables: "restaurant",
+  Nuits: "entree-de-nuit",
+  "Séjours": "hotel",
+  Transferts: "place-vendome",
+  "Bien-être": "spa",
+};
+export function addressPhoto(address: { photo_url: string | null; category: string }): string | undefined {
+  return address.photo_url ?? imageFor(ADDRESS_FALLBACK[address.category]);
+}
+
 /** Photo d'une offre : photo envoyée par l'équipe, sinon photo par code. */
 export function offerImage(offer: Pick<Offer, "image_key" | "image_url">): string | undefined {
   return offer.image_url || imageFor(offer.image_key);
