@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { carnetClient } from "@/lib/carnet-client";
 import { addressesQuery, requestsQuery } from "@/lib/adv-queries";
 import { formatTime } from "@/data/art-de-vie";
 import { RHYTHMS, rhythmLabel, type Rhythm } from "@/lib/planning-rules";
@@ -169,7 +170,7 @@ function Page() {
       setError(t("Votre session a expiré. Reconnectez-vous."));
       return;
     }
-    const { error: insertError } = await supabase
+    const { error: insertError } = await carnetClient(supabase)
       .from("requests")
       .insert({
         id: draftId.current,

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { carnetClient } from "./carnet-client";
 import { REQUEST_CATEGORIES } from "./request-categories";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -192,7 +193,7 @@ export const updateMember = createServerFn({ method: "POST" })
             method: "PATCH",
             body: JSON.stringify({ amount: { currency: "EUR", value: (plan.price_cents / 100).toFixed(2) }, interval: subscriptionInterval(plan.period), description: `Art de Vie — Formule ${plan.name}`, webhookUrl: `${webhookBase(getRequest())}/api/public/mollie-webhook` }),
           });
-          const { data: oldPlan } = await admin.from("membership_plans").select("name, price_cents, period").eq("name", before.plan).maybeSingle();
+          const { data: oldPlan } = await admin.from("membership_plans").select("name, price_cents, period").eq("name", before.plan ?? "").maybeSingle();
           if (oldPlan) {
             undoMollie = async () => {
               await mollie(`/customers/${sub.customerId}/subscriptions/${sub.subscriptionId}`, {
@@ -367,7 +368,7 @@ export const listAllRequests = createServerFn({ method: "GET" })
     const { admin, role } = await assertTeam(context as Ctx);
     const [requests, profiles] = await Promise.all([
       fetchAll<{ id: string; user_id: string }>((from, to) => admin.from("requests").select(requestCols).order("created_at", { ascending: false }).order("id").range(from, to)),
-      fetchAll<{ id: string; full_name: string; email: string | null; plan: string }>((from, to) => admin.from("profiles").select("id, full_name, email, plan").order("id").range(from, to)),
+      fetchAll<{ id: string; full_name: string; email: string | null; plan: string | null }>((from, to) => admin.from("profiles").select("id, full_name, email, plan").order("id").range(from, to)),
     ]);
     const byId = new Map(profiles.map((p) => [p.id, p]));
     const { data: pending } = await admin.from("request_changes").select("request_id").eq("status", "en attente");
@@ -675,7 +676,7 @@ export const listRequestableMembers = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { admin, role } = await assertTeam(context as Ctx);
     const ids = await teamIds(admin);
-    const data = await fetchAll<{ id: string; full_name: string; email: string | null; plan: string }>((from, to) => admin.from("profiles").select("id, full_name, email, plan").is("disabled_at", null).order("full_name").order("id").range(from, to));
+    const data = await fetchAll<{ id: string; full_name: string; email: string | null; plan: string | null }>((from, to) => admin.from("profiles").select("id, full_name, email, plan").is("disabled_at", null).order("full_name").order("id").range(from, to));
     return (data as Array<{ id: string; full_name: string; email: string | null; plan: string }>)
       .filter((p) => !ids.includes(p.id))
       .map(({ id, full_name, email, plan }) => ({ id, full_name, email, plan }));
@@ -1878,8 +1879,8 @@ export const getCarnetStatus = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { admin } = await assertTeam(context as Ctx);
     const [{ count }, { data: run }] = await Promise.all([
-      admin.from("addresses").select("id", { count: "exact", head: true }),
-      admin.from("carnet_sync_runs").select("started_at, finished_at, kept, removed, error").order("id", { ascending: false }).limit(1).maybeSingle(),
+      carnetClient(admin).from("addresses").select("id", { count: "exact", head: true }),
+      carnetClient(admin).from("carnet_sync_runs").select("started_at, finished_at, kept, removed, error").order("id", { ascending: false }).limit(1).maybeSingle(),
     ]);
     return { count: count ?? 0, lastRun: (run ?? null) as { started_at: string; finished_at: string | null; kept: number | null; removed: number | null; error: string | null } | null };
   });

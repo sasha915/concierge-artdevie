@@ -1,3 +1,4 @@
+import { carnetClient } from "./carnet-client";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Address, Invoice, Offer, Profile, Referral, RequestItem } from "@/data/art-de-vie";
@@ -39,7 +40,7 @@ export const offersQuery = queryOptions({
 export const addressesQuery = queryOptions({
   queryKey: ["addresses"],
   queryFn: async (): Promise<Address[]> => {
-    const { data, error } = await supabase
+    const { data, error } = await carnetClient(supabase)
       .from("addresses")
       .select("id, name, category, city, address, latitude, longitude, specialties, occasions, price_range, website, presentation_fr, presentation_en, photo_path")
       .order("name", { ascending: true });

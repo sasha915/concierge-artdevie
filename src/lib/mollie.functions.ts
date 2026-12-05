@@ -196,7 +196,7 @@ export const activateAutoDebit = createServerFn({ method: "POST" })
       console.error("[activateAutoDebit] paiements récents illisibles", err);
     }
 
-    const { data: plan } = await supabaseAdmin.from("membership_plans").select("price_cents").eq("name", profile.plan).maybeSingle();
+    const { data: plan } = await supabaseAdmin.from("membership_plans").select("price_cents").eq("name", profile.plan ?? "").maybeSingle();
     if (!plan) return { ok: false as const, reason: "plan_not_found" as const };
     const base = publicBase(getRequest());
     const payment = await mollie<MolliePayment>("/payments", {
