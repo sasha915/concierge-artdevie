@@ -1,4 +1,5 @@
 import { todayIn } from "@/lib/timezone";
+import { chipClass } from "@/components/art-de-vie/chip";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -53,7 +54,7 @@ function Page() {
         <section className="rounded-[28px] bg-panel p-6 text-foreground sm:p-8 lg:mx-4 lg:p-10">
           <div role="group" aria-label={t("Mois du relevé")} className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6 sm:-mx-8 sm:px-8 lg:mx-0 lg:flex-wrap lg:px-0">
             {months.map((m) => (
-              <button key={m} type="button" aria-pressed={m === month} onClick={() => setMonth(m)} className={`h-11 shrink-0 rounded-full px-[18px] text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${m === month ? "bg-primary text-primary-foreground" : "border border-foreground/24 bg-foreground/8 hover:bg-foreground/15"}`}>
+              <button key={m} type="button" aria-pressed={m === month} onClick={() => setMonth(m)} className={chipClass(m === month)}>
                 {monthLabel(m, getLang()).replace(/\s\d{4}$/, "")}
               </button>
             ))}

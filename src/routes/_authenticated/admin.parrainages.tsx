@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { chipClass } from "@/components/art-de-vie/chip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -88,7 +89,7 @@ function Page() {
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
                 <div role="group" aria-label={`Statut du parrainage de ${r.full_name}`} className="flex flex-wrap gap-2">
                   {STATUSES.map((s) => <button key={s.value} type="button" disabled={busyId === r.id} aria-pressed={r.status === s.value} onClick={() => changeStatus(r, s.value)}
-                    className={`${pill} border text-[13px] disabled:opacity-60 ${r.status === s.value ? "border-primary bg-primary font-medium text-primary-foreground" : "border-border hover:bg-primary/10"}`}>{s.label}</button>)}
+                    className={chipClass(r.status === s.value)}>{s.label}</button>)}
                 </div>
                 <a href={`mailto:${r.email}`} className={`${pill} border border-border hover:bg-primary/10`}><Mail className="size-4" />Écrire</a>
                 {!r.converted_member_id && (r.already_member

@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { chipClass } from "./chip";
 import { t } from "@/lib/i18n";
 
 /** Clé de session posée par « Plus tard » : le questionnaire ne se représente qu'à la connexion suivante. */
@@ -30,10 +30,7 @@ export function ChoiceGroup({
             type="button"
             aria-pressed={on}
             onClick={() => toggle(option)}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              on ? "bg-primary font-medium text-primary-foreground" : "border border-primary/40 text-primary hover:bg-primary/10",
-            )}
+            className={chipClass(on)}
           >
             {on && <Check className="size-4" aria-hidden />}
             {t(option)}

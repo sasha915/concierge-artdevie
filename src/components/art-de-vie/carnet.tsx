@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { ChipCount, chipClass } from "./chip";
 import { ChevronDown, MapPin } from "lucide-react";
 import type { Address } from "@/data/art-de-vie";
 import { Photo } from "./cards";
@@ -58,13 +59,10 @@ export function CatalogFilters({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onCategory(value)}
-                className={cn(
-                  "inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  on ? "bg-primary text-primary-foreground" : "text-foreground/85 hover:bg-foreground/10",
-                )}
+                className={chipClass(on)}
               >
                 {t(value)}
-                <span className={cn("min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5", on ? "bg-primary-foreground/20" : "bg-foreground/10 text-foreground/70")}>{count}</span>
+                <ChipCount on={on} value={count} />
               </button>
             );
           })}

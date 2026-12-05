@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { chipClass } from "@/components/art-de-vie/chip";
 import { currentCategory } from "@/lib/request-categories";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -137,7 +138,7 @@ function OfferForm({ offer, onDone, onCancel }: { offer: AdminOffer | null; onDo
     {field("title", "Titre")}
     {field("partner", "Partenaire")}
     <div role="group" aria-labelledby="of-category-label"><p id="of-category-label" className="eyebrow text-muted-foreground">Catégorie</p>
-      <div className="mt-2 flex flex-wrap gap-2">{OFFER_CATEGORIES.map((c) => <button key={c} type="button" aria-pressed={form.category === c} onClick={() => setForm((f) => ({ ...f, category: c }))} className={`h-10 rounded-full px-4 text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${form.category === c ? "bg-primary text-primary-foreground" : "border border-border hover:bg-primary/10"}`}>{c}</button>)}</div></div>
+      <div className="mt-2 flex flex-wrap gap-2">{OFFER_CATEGORIES.map((c) => <button key={c} type="button" aria-pressed={form.category === c} onClick={() => setForm((f) => ({ ...f, category: c }))} className={chipClass(form.category === c)}>{c}</button>)}</div></div>
     {field("place", "Lieu")}
     {field("promo", "Avantage", 80)}
     {field("validity", "Validité", 80)}

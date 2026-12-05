@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { chipClass } from "@/components/art-de-vie/chip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -41,7 +42,6 @@ const RIGHTS: Array<[string, boolean, boolean]> = [
   ["Gérer l’équipe et les rôles", true, false],
 ];
 
-const pill = "inline-flex h-11 items-center rounded-full px-4 text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 
 function Page() {
   const qc = useQueryClient();
@@ -105,7 +105,7 @@ function Page() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Rôle de ${t.full_name}`}>
                   {(["admin", "concierge"] as const).map((r) => <button key={r} type="button" aria-pressed={t.role === r} disabled={t.is_self || busy === t.id || t.role === r} onClick={() => apply(t.id, r, t.full_name)}
-                    className={`${pill} ${t.role === r ? "bg-primary font-medium text-primary-foreground" : "border border-border hover:bg-primary/10"}`}>{ROLE_LABEL[r]}</button>)}
+                    className={chipClass(t.role === r)}>{ROLE_LABEL[r]}</button>)}
                   {!t.is_self && <Button type="button" variant="outline" size="sm" disabled={busy === t.id} onClick={() => apply(t.id, null, t.full_name)}>Retirer de l’équipe</Button>}
                 </div>
                 {t.is_self && <div className="sm:col-span-2"><MyAvatarEditor name={t.full_name || ""} /></div>}
@@ -132,7 +132,7 @@ function Page() {
           <div><Label htmlFor="col-name" className="eyebrow text-muted-foreground">Nom complet</Label><Input id="col-name" className="mt-2" required maxLength={80} value={form.fullName} onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))} /></div>
           <div><Label htmlFor="col-email" className="eyebrow text-muted-foreground">Adresse email</Label><Input id="col-email" type="email" className="mt-2" required maxLength={160} placeholder="prenom@artdevie.co" pattern=".+@artdevie\.co" title="Adresse professionnelle @artdevie.co" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} /></div>
           <div role="group" aria-labelledby="col-role-label"><p id="col-role-label" className="eyebrow text-muted-foreground">Rôle</p>
-            <div className="mt-2 flex flex-wrap gap-2">{(["concierge", "admin"] as const).map((r) => <button key={r} type="button" aria-pressed={form.role === r} onClick={() => setForm((f) => ({ ...f, role: r as TeamRole }))} className={`${pill} ${form.role === r ? "bg-primary font-medium text-primary-foreground" : "border border-border hover:bg-primary/10"}`}>{ROLE_LABEL[r]}</button>)}</div></div>
+            <div className="mt-2 flex flex-wrap gap-2">{(["concierge", "admin"] as const).map((r) => <button key={r} type="button" aria-pressed={form.role === r} onClick={() => setForm((f) => ({ ...f, role: r as TeamRole }))} className={chipClass(form.role === r)}>{ROLE_LABEL[r]}</button>)}</div></div>
         </div>
         <Button type="submit" variant="primary" size="lg" className="mt-6 w-full" disabled={busy === "invite"}><UserPlus />{busy === "invite" ? "Invitation…" : "Envoyer l’invitation"}</Button>
       </form>

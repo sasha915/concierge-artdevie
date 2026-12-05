@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { chipClass } from "@/components/art-de-vie/chip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { cloneElement, isValidElement, useEffect, useId, useMemo, useState, type ReactElement } from "react";
@@ -180,7 +181,7 @@ export function Field({ label, children }: { label: string; children: React.Reac
 
 export function PlanSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return <div className="flex gap-2">
-    <Button type="button" aria-pressed={value === "Essentiel"} variant={value === "Essentiel" ? "primary" : "outline"} onClick={() => onChange("Essentiel")}>Essentiel</Button>
-    <Button type="button" aria-pressed={value === "Signature"} variant={value === "Signature" ? "primary" : "outline"} onClick={() => onChange("Signature")}>Signature</Button>
+    <button type="button" aria-pressed={value === "Essentiel"} className={chipClass(value === "Essentiel")} onClick={() => onChange("Essentiel")}>Essentiel</button>
+    <button type="button" aria-pressed={value === "Signature"} className={chipClass(value === "Signature")} onClick={() => onChange("Signature")}>Signature</button>
   </div>;
 }

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChipCount, chipClass } from "@/components/art-de-vie/chip";
 import { REQUEST_CATEGORIES, currentCategory } from "@/lib/request-categories";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -70,8 +71,8 @@ function Page() {
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une demande…" className={`${control} w-full pl-10 placeholder:text-muted-foreground`} />
       </label>
       <div className="flex basis-full flex-wrap gap-2" role="group" aria-label="Filtrer les attributions">
-        <Button type="button" variant="ghost" aria-pressed={mine} disabled={!userId} onClick={() => setMine((v) => !v)} className={`h-9 rounded-full px-3.5 text-[13px] ${mine ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground" : "text-muted-foreground hover:bg-primary/10"}`}>Mes demandes</Button>
-        <Button type="button" variant="ghost" aria-pressed={unassigned} onClick={() => setUnassigned((v) => !v)} className={`h-9 rounded-full px-3.5 text-[13px] ${unassigned ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground" : "text-muted-foreground hover:bg-primary/10"}`}>À attribuer</Button>
+        <Button type="button" variant="ghost" aria-pressed={mine} disabled={!userId} onClick={() => setMine((v) => !v)} className={`${chipClass(mine)}`}>Mes demandes</Button>
+        <Button type="button" variant="ghost" aria-pressed={unassigned} onClick={() => setUnassigned((v) => !v)} className={`${chipClass(unassigned)}`}>À attribuer</Button>
       </div>
       <div className="no-scrollbar flex w-full min-w-0 gap-2 overflow-x-auto sm:flex-wrap" role="group" aria-label="Filtrer par catégorie">
         {["", ...categories].map((c) => <TeamChip key={c || "all"} on={category === c} onClick={() => setCategory(c)} label={c || "Toutes"} count={countBy("category", c)} />)}
@@ -147,17 +148,12 @@ function ListView({ items }: { items: ListItem[] }) {
   </ul>;
 }
 
-/** Pastille de filtre de l'équipe (6 décembre) : même forme que côté membre, avec le nombre de demandes. */
+/** Pastille de filtre de l'équipe : le rendu commun de l'app, avec le nombre de demandes. */
 function TeamChip({ on, onClick, label, count }: { on: boolean; onClick: () => void; label: string; count: number }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-primary/10 hover:text-foreground"}`}
-    >
+    <button type="button" onClick={onClick} aria-pressed={on} className={chipClass(on)}>
       {label}
-      <span className={`min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 ${on ? "bg-primary-foreground/20" : "bg-primary/10"}`}>{count}</span>
+      <ChipCount on={on} value={count} />
     </button>
   );
 }

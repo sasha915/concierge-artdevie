@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { chipClass } from "@/components/art-de-vie/chip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
@@ -354,7 +355,7 @@ function FilesBlock({ requestId, busy, run }: { requestId: string; busy: boolean
           <div className="min-w-0 flex-1"><p className="truncate text-[15px]">{f.name}</p><p className="mt-0.5 text-[12px] text-muted-foreground">{FILE_TYPES[f.mime]?.label ?? "Fichier"} · {fileSizeLabel(f.size)} · {f.uploaded_by_name} · {stamp(f.created_at)}</p></div>
           <div role="group" aria-label={`Visibilité de ${f.name}`} className="flex gap-1">
             {[true, false].map((v) => <button key={String(v)} type="button" disabled={busy} aria-pressed={f.visible_to_member === v} onClick={() => run(() => setVisibility({ data: { id: f.id, visible: v } }), v ? "Document rendu visible par le membre." : "Document rendu interne.")}
-              className={`h-9 rounded-full px-3 text-[12px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${f.visible_to_member === v ? "bg-primary text-primary-foreground" : "border border-border"}`}>{v ? "Visible par le membre" : "Interne"}</button>)}
+              className={chipClass(f.visible_to_member === v)}>{v ? "Visible par le membre" : "Interne"}</button>)}
           </div>
           <Button type="button" variant="outline" size="icon" className="size-9 rounded-full" aria-label={`Télécharger ${f.name}`} onClick={() => download(f.id)}><Download className="size-4" /></Button>
         </li>)}</ul>}
