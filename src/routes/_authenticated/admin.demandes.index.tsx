@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { REQUEST_CATEGORIES, currentCategory } from "@/lib/request-categories";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
@@ -29,14 +30,22 @@ const EMPTY: Record<string, string> = {
 const control = "h-11 rounded-full border border-border bg-card px-4 text-[14px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function Page() {
-  const { data = [], isLoading, isError, refetch } = useQuery(allRequestsQuery);
+  const { data: raw = [], isLoading, isError, refetch } = useQuery(allRequestsQuery);
+  // Catégories unifiées (6 décembre) : anciennes valeurs relues sous leur nom actuel.
+  const data = useMemo(() => raw.map((r) => ({ ...r, category: currentCategory(r.category) })), [raw]);
   const { data: userId = null } = useQuery(teamSelfQuery);
   const [mine, setMine] = useState(false);
   const [unassigned, setUnassigned] = useState(false);
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
   const [concierge, setConcierge] = useState("");
-  const categories = useMemo(() => [...new Set(data.map((r) => r.category))].sort(), [data]);
+  const categories = useMemo(() => {
+    const present = new Set(data.map((r) => r.category));
+    return [...REQUEST_CATEGORIES.filter((c) => present.has(c)), ...[...present].filter((c) => !(REQUEST_CATEGORIES as readonly string[]).includes(c)).sort()];
+  }, [data]);
+  // Nombre de demandes par catégorie et par concierge, dans la sélection des autres filtres.
+  const countBy = (key: "category" | "concierge", value: string) =>
+    data.filter((r) => matchesRequestFilters(r, { search: q, category: key === "category" ? value : category, concierge: key === "concierge" ? value : concierge, mine, unassigned, userId })).length;
   const concierges = useMemo(() => [...new Set(data.map((r) => r.concierge))].sort(), [data]);
   const list = data.filter((r) => matchesRequestFilters(r, { search: q, category, concierge, mine, unassigned, userId }));
   const [view, setView] = useState<"colonnes" | "liste">("colonnes");
@@ -61,14 +70,14 @@ function Page() {
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une demande…" className={`${control} w-full pl-10 placeholder:text-muted-foreground`} />
       </label>
       <div className="flex basis-full flex-wrap gap-2" role="group" aria-label="Filtrer les attributions">
-        <Button type="button" variant="ghost" aria-pressed={mine} disabled={!userId} onClick={() => setMine((v) => !v)} className={`h-9 text-[13px] ${mine ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground" : "border border-border text-muted-foreground"}`}>Mes demandes</Button>
-        <Button type="button" variant="ghost" aria-pressed={unassigned} onClick={() => setUnassigned((v) => !v)} className={`h-9 text-[13px] ${unassigned ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground" : "border border-border text-muted-foreground"}`}>À attribuer</Button>
+        <Button type="button" variant="ghost" aria-pressed={mine} disabled={!userId} onClick={() => setMine((v) => !v)} className={`h-9 rounded-full px-3.5 text-[13px] ${mine ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground" : "text-muted-foreground hover:bg-primary/10"}`}>Mes demandes</Button>
+        <Button type="button" variant="ghost" aria-pressed={unassigned} onClick={() => setUnassigned((v) => !v)} className={`h-9 rounded-full px-3.5 text-[13px] ${unassigned ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground" : "text-muted-foreground hover:bg-primary/10"}`}>À attribuer</Button>
       </div>
       <div className="no-scrollbar flex w-full min-w-0 gap-2 overflow-x-auto sm:flex-wrap" role="group" aria-label="Filtrer par catégorie">
-        {["", ...categories].map((c) => <button key={c || "all"} type="button" onClick={() => setCategory(c)} aria-pressed={category === c} className={`h-9 shrink-0 rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${category === c ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>{c || "Toutes"}</button>)}
+        {["", ...categories].map((c) => <TeamChip key={c || "all"} on={category === c} onClick={() => setCategory(c)} label={c || "Toutes"} count={countBy("category", c)} />)}
       </div>
       <div className="no-scrollbar flex w-full min-w-0 gap-2 overflow-x-auto sm:flex-wrap" role="group" aria-label="Filtrer par concierge">
-        {["", ...concierges].map((c) => <button key={c || "all"} type="button" onClick={() => setConcierge(c)} aria-pressed={concierge === c} className={`h-9 shrink-0 rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${concierge === c ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>{c || "Tous les concierges"}</button>)}
+        {["", ...concierges].map((c) => <TeamChip key={c || "all"} on={concierge === c} onClick={() => setConcierge(c)} label={c || "Tous les concierges"} count={countBy("concierge", c)} />)}
       </div>
     </div>
 
@@ -136,4 +145,19 @@ function ListView({ items }: { items: ListItem[] }) {
       </Link>
     </li>)}
   </ul>;
+}
+
+/** Pastille de filtre de l'équipe (6 décembre) : même forme que côté membre, avec le nombre de demandes. */
+function TeamChip({ on, onClick, label, count }: { on: boolean; onClick: () => void; label: string; count: number }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-primary/10 hover:text-foreground"}`}
+    >
+      {label}
+      <span className={`min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 ${on ? "bg-primary-foreground/20" : "bg-primary/10"}`}>{count}</span>
+    </button>
+  );
 }
