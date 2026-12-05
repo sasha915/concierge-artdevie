@@ -14,69 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      addresses: {
-        Row: {
-          address: string | null
-          category: string
-          city: string | null
-          clickup_task_id: string
-          created_at: string
-          id: string
-          latitude: number | null
-          longitude: number | null
-          name: string
-          occasions: string[]
-          photo_path: string | null
-          photo_source: string | null
-          presentation_en: string | null
-          presentation_fr: string | null
-          price_range: string | null
-          specialties: string[]
-          synced_at: string
-          website: string | null
-        }
-        Insert: {
-          address?: string | null
-          category: string
-          city?: string | null
-          clickup_task_id: string
-          created_at?: string
-          id?: string
-          latitude?: number | null
-          longitude?: number | null
-          name: string
-          occasions?: string[]
-          photo_path?: string | null
-          photo_source?: string | null
-          presentation_en?: string | null
-          presentation_fr?: string | null
-          price_range?: string | null
-          specialties?: string[]
-          synced_at?: string
-          website?: string | null
-        }
-        Update: {
-          address?: string | null
-          category?: string
-          city?: string | null
-          clickup_task_id?: string
-          created_at?: string
-          id?: string
-          latitude?: number | null
-          longitude?: number | null
-          name?: string
-          occasions?: string[]
-          photo_path?: string | null
-          photo_source?: string | null
-          presentation_en?: string | null
-          presentation_fr?: string | null
-          price_range?: string | null
-          specialties?: string[]
-          synced_at?: string
-          website?: string | null
-        }
-        Relationships: []
-      }
       admin_gate_attempts: {
         Row: {
           created_at: string
@@ -84,6 +21,7 @@ export type Database = {
           succeeded: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: never
@@ -98,30 +36,34 @@ export type Database = {
         }
         Relationships: []
       }
-      carnet_sync_runs: {
+      clickup_outbox: {
         Row: {
-          error: string | null
-          finished_at: string | null
-          id: number
-          kept: number | null
-          removed: number | null
-          started_at: string
+          attempts: number
+          created_at: string
+          kind: string
+          last_error: string | null
+          next_attempt_at: string
+          ref_id: string
+          version: number
         }
+        ComputedFields: never
         Insert: {
-          error?: string | null
-          finished_at?: string | null
-          id?: never
-          kept?: number | null
-          removed?: number | null
-          started_at?: string
+          attempts?: number
+          created_at?: string
+          kind: string
+          last_error?: string | null
+          next_attempt_at?: string
+          ref_id: string
+          version?: number
         }
         Update: {
-          error?: string | null
-          finished_at?: string | null
-          id?: never
-          kept?: number | null
-          removed?: number | null
-          started_at?: string
+          attempts?: number
+          created_at?: string
+          kind?: string
+          last_error?: string | null
+          next_attempt_at?: string
+          ref_id?: string
+          version?: number
         }
         Relationships: []
       }
@@ -130,6 +72,7 @@ export type Database = {
           id: number
           last: number
         }
+        ComputedFields: never
         Insert: {
           id?: number
           last?: number
@@ -156,6 +99,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents?: number
           commission_cents?: number | null
@@ -211,6 +155,7 @@ export type Database = {
           revoked_by: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           decided_at?: string | null
           decided_by?: string | null
@@ -259,6 +204,7 @@ export type Database = {
           request_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -310,6 +256,7 @@ export type Database = {
           updated_by: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           calendrier?: string
           dates_cles?: string
@@ -358,6 +305,7 @@ export type Database = {
           price_cents: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           min_commitment_months?: number | null
           name: string
@@ -373,6 +321,82 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      notification_calls: {
+        Row: {
+          checked_at: string | null
+          created_at: string
+          net_request_id: number
+          request_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string | null
+          created_at?: string
+          net_request_id: number
+          request_id?: string | null
+        }
+        Update: {
+          checked_at?: string | null
+          created_at?: string
+          net_request_id?: number
+          request_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_calls_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_failures: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          reason: string
+          request_id: string | null
+          resolved_at: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          reason: string
+          request_id?: string | null
+          resolved_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          reason?: string
+          request_id?: string | null
+          resolved_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_failures_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_failures_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       offers: {
         Row: {
@@ -390,6 +414,7 @@ export type Database = {
           title: string
           validity: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -432,6 +457,7 @@ export type Database = {
           status: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           created_at?: string
@@ -462,6 +488,9 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_path: string | null
+          clickup_state: Json | null
+          clickup_task_id: string | null
           concierge_referent: string | null
           concierge_whatsapp: string | null
           created_at: string
@@ -479,11 +508,16 @@ export type Database = {
           notify_requests: boolean
           onboarded_at: string | null
           phone: string | null
-          plan: string
+          plan: string | null
           role_label: string
+          timezone: string
           valid_until: string
         }
+        ComputedFields: never
         Insert: {
+          avatar_path?: string | null
+          clickup_state?: Json | null
+          clickup_task_id?: string | null
           concierge_referent?: string | null
           concierge_whatsapp?: string | null
           created_at?: string
@@ -501,11 +535,15 @@ export type Database = {
           notify_requests?: boolean
           onboarded_at?: string | null
           phone?: string | null
-          plan?: string
+          plan?: string | null
           role_label?: string
+          timezone?: string
           valid_until?: string
         }
         Update: {
+          avatar_path?: string | null
+          clickup_state?: Json | null
+          clickup_task_id?: string | null
           concierge_referent?: string | null
           concierge_whatsapp?: string | null
           created_at?: string
@@ -523,8 +561,9 @@ export type Database = {
           notify_requests?: boolean
           onboarded_at?: string | null
           phone?: string | null
-          plan?: string
+          plan?: string | null
           role_label?: string
+          timezone?: string
           valid_until?: string
         }
         Relationships: []
@@ -548,6 +587,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -605,6 +645,7 @@ export type Database = {
           message: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           converted_member_id?: string | null
           created_at?: string
@@ -635,6 +676,7 @@ export type Database = {
           label: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           body?: string
           created_at?: string
@@ -662,6 +704,7 @@ export type Database = {
           request_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           created_at?: string
@@ -701,6 +744,7 @@ export type Database = {
           kind: string
           request_id: string
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           created_at?: string
@@ -739,6 +783,7 @@ export type Database = {
           uploaded_by: string | null
           visible_to_member: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -780,6 +825,7 @@ export type Database = {
           id: string
           request_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           author_role: string
@@ -814,6 +860,7 @@ export type Database = {
           id: string
           request_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           body: string
@@ -848,6 +895,7 @@ export type Database = {
           proposal_id: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           chosen?: boolean
           detail?: string
@@ -885,6 +933,7 @@ export type Database = {
           request_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -919,6 +968,7 @@ export type Database = {
           request_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string
           created_at?: string
@@ -945,11 +995,10 @@ export type Database = {
       }
       requests: {
         Row: {
-          address_id: string | null
           amount_cents: number | null
+          category: string
           clickup_state: Json | null
           clickup_task_id: string | null
-          category: string
           concierge: string
           concierge_id: string | null
           created_at: string
@@ -967,12 +1016,12 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          address_id?: string | null
           amount_cents?: number | null
+          category?: string
           clickup_state?: Json | null
           clickup_task_id?: string | null
-          category?: string
           concierge?: string
           concierge_id?: string | null
           created_at?: string
@@ -991,11 +1040,10 @@ export type Database = {
           user_id: string
         }
         Update: {
-          address_id?: string | null
           amount_cents?: number | null
+          category?: string
           clickup_state?: Json | null
           clickup_task_id?: string | null
-          category?: string
           concierge?: string
           concierge_id?: string | null
           created_at?: string
@@ -1014,13 +1062,6 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "requests_address_id_fkey"
-            columns: ["address_id"]
-            isOneToOne: false
-            referencedRelation: "addresses"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "requests_delegate_record_fkey"
             columns: ["delegate_record"]
@@ -1044,6 +1085,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1063,6 +1105,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_enabled: { Args: { _user_id: string }; Returns: boolean }
+      anonymize_member: { Args: { _user_id: string }; Returns: undefined }
+      check_notification_calls: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      clickup_enqueue: {
+        Args: { _kind: string; _ref: string }
+        Returns: undefined
+      }
+      clickup_sync_enabled: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       create_invoice: {
         Args: {
           _amount_cents: number
@@ -1093,14 +1149,26 @@ export type Database = {
       }
       is_member: { Args: { _user_id: string }; Returns: boolean }
       is_team: { Args: { _user_id: string }; Returns: boolean }
+      kick_clickup_sync: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       mark_request_notifications_read: {
         Args: { _request_id: string }
         Returns: undefined
       }
-      next_invoice_number: { Args: never; Returns: string }
-      notify_webhook_secret: { Args: never; Returns: string }
+      next_invoice_number: { Args: Record<PropertyKey, never>; Returns: string }
+      notify_webhook_secret: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      post_concierge_notification: {
+        Args: { _request_id: string }
+        Returns: undefined
+      }
+      revoke_user_sessions: { Args: { _user_id: string }; Returns: undefined }
       team_member_counts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           invoices_count: number
           requests_count: number
