@@ -27,9 +27,10 @@ function MemberPage() {
   const { data: recurring = [] } = useQuery(recurringRequestsQuery);
   const ordered = orderForDisplay(requests, todayIn());
   const list = active === "Toutes" ? ordered : ordered.filter((r) => r.status === active);
+  const counts = Object.fromEntries(filters.map((f) => [f, f === "Toutes" ? ordered.length : ordered.filter((r) => r.status === f).length]));
   return <AppShell immersive>
-    <div className="md:hidden"><ListHeader eyebrow="Demandes" title="Mes " italic="demandes." introduction="Suivez l’avancement de chaque demande en temps réel."><Filters values={filters} active={active} onChange={setActive} dark /></ListHeader></div>
-    <div className="hidden md:block"><ListHeader desktop action={<NewRequestButton />} eyebrow="Demandes" title="Mes " italic="demandes." introduction="Suivez l’avancement de chaque demande en temps réel."><Filters values={filters} active={active} onChange={setActive} dark desktop /></ListHeader></div>
+    <div className="md:hidden"><ListHeader eyebrow="Demandes" title="Mes " italic="demandes." introduction="Suivez l’avancement de chaque demande en temps réel."><Filters values={filters} active={active} onChange={setActive} counts={counts} /></ListHeader></div>
+    <div className="hidden md:block"><ListHeader desktop action={<NewRequestButton />} eyebrow="Demandes" title="Mes " italic="demandes." introduction="Suivez l’avancement de chaque demande en temps réel."><Filters values={filters} active={active} onChange={setActive} counts={counts} desktop /></ListHeader></div>
     {isLoading ? <div className="mt-3 grid gap-3 md:mt-5 md:gap-4 lg:grid-cols-12"><Skeleton className="h-[400px] rounded-card bg-panel md:h-[460px] lg:col-span-7 lg:h-[600px]" /><Skeleton className="h-[180px] rounded-card bg-panel lg:col-span-5 lg:h-[600px]" /></div> : <>
       {/* Mobile (maquette V4) : grande carte puis cartes empilées. */}
       <div className="mt-3 grid gap-3 md:hidden">{list.map((r, index) => <RequestCard key={r.id} item={r} featured={index === 0 && isActiveRequest(r)} />)}</div>

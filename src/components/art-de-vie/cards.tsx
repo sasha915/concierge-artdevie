@@ -336,53 +336,50 @@ export function EditorialOfferCard({ offer, variant }: { offer: Offer; variant: 
   );
 }
 
+/**
+ * Filtres en pastilles (6 décembre) : même rendu partout que sur « Nos adresses » —
+ * pastilles fines, l'active en clair, nombre d'éléments en option.
+ */
 export function Filters({
   values,
   active,
   onChange,
-  dark = false,
+  counts,
   desktop = false,
-  desktopDark = false,
 }: {
-  desktop?: boolean;
-  desktopDark?: boolean;
   values: string[];
   active: string;
   onChange: (v: string) => void;
+  /** Nombre d'éléments par valeur ; une valeur absente n'affiche pas de nombre. */
+  counts?: Record<string, number>;
+  desktop?: boolean;
+  /** Conservés pour compatibilité ; le rendu est désormais identique partout. */
   dark?: boolean;
+  desktopDark?: boolean;
 }) {
   return (
-    <div
-      className={cn(
-        "no-scrollbar flex min-w-0 gap-2 overflow-x-auto pb-1",
-        desktop && "md:flex-wrap md:overflow-visible md:pb-0",
-      )}
-    >
-      {values.map((value) => (
-        <Button
-          key={value}
-          type="button"
-          variant="soft"
-          aria-pressed={active === value}
-          onClick={() => onChange(value)}
-          className={cn(
-            "h-11 shrink-0 px-5 text-[15px] font-medium",
-            active === value
-              ? dark
-                ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                : "bg-primary text-primary-foreground hover:bg-primary/90"
-              : dark
-                ? "border border-foreground/24 bg-foreground/8 text-foreground hover:bg-foreground/15"
-                : "border border-foreground/24 bg-foreground/8 text-foreground hover:bg-foreground/15",
-            desktopDark &&
-              (active === value
-                ? "lg:bg-primary lg:text-primary-foreground lg:hover:bg-primary/90"
-                : "lg:border-foreground/24 lg:bg-foreground/8 lg:text-foreground lg:hover:bg-foreground/15"),
-          )}
-        >
-          {t(value)}
-        </Button>
-      ))}
+    <div className={cn("no-scrollbar -mx-1 flex min-w-0 gap-1.5 overflow-x-auto px-1 pb-0.5", desktop && "md:flex-wrap md:overflow-visible")}>
+      {values.map((value) => {
+        const on = active === value;
+        const count = counts?.[value];
+        return (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(value)}
+            className={cn(
+              "inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              on ? "bg-primary text-primary-foreground" : "text-foreground/85 hover:bg-foreground/10",
+            )}
+          >
+            {t(value)}
+            {count !== undefined && (
+              <span className={cn("min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5", on ? "bg-primary-foreground/20" : "bg-foreground/10 text-foreground/70")}>{count}</span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }

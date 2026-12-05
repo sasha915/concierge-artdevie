@@ -157,8 +157,8 @@ function Page() {
             values={["Toutes", "Abonnement", "Prestations"]}
             active={active}
             onChange={setActive}
+            counts={{ Toutes: invoices.length, Abonnement: invoices.filter((i) => i.kind === "Abonnement").length, Prestations: invoices.filter((i) => i.kind === "Prestations").length }}
             desktop
-            desktopDark
           />
         </div>
         {isLoading ? (
