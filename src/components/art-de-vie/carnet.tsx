@@ -21,8 +21,8 @@ export function OffersTabs({ active, className }: { active: "offres" | "adresses
   );
 }
 
-/** Filtres du carnet : catégories en pastilles avec leur nombre, ville en menu déroulant, résumé du résultat. */
-export function AddressFilters({
+/** Filtres communs aux adresses et aux offres : catégories en pastilles avec leur nombre, ville en menu déroulant (adresses), résumé du résultat. */
+export function CatalogFilters({
   categories,
   category,
   onCategory,
@@ -31,17 +31,21 @@ export function AddressFilters({
   onCity,
   total,
   all,
+  kind = "adresse",
 }: {
   categories: Array<{ value: string; count: number }>;
   category: string;
   onCategory: (v: string) => void;
-  cities: string[];
-  city: string;
-  onCity: (v: string) => void;
+  cities?: string[];
+  city?: string;
+  onCity?: (v: string) => void;
   total: number;
   all: string;
+  kind?: "adresse" | "offre";
 }) {
-  const filtered = category !== all || city !== all;
+  const cityList = cities ?? [];
+  const currentCity = city ?? all;
+  const filtered = category !== all || currentCity !== all;
   return (
     <div className="min-w-0">
       <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -65,16 +69,16 @@ export function AddressFilters({
             );
           })}
         </div>
-        {cities.length > 2 && (
+        {onCity && cityList.length > 2 && (
           <label className="relative inline-flex h-10 shrink-0 items-center self-start rounded-full border border-foreground/24 bg-foreground/6 pl-9 pr-9 text-[13px] text-foreground focus-within:ring-2 focus-within:ring-ring md:self-auto">
             <MapPin aria-hidden="true" className="pointer-events-none absolute left-3.5 size-4 text-foreground/70" />
             <span className="sr-only">{t("Ville")}</span>
             <select
-              value={city}
+              value={currentCity}
               onChange={(e) => onCity(e.target.value)}
               className="h-full appearance-none bg-transparent pr-1 font-medium outline-none"
             >
-              {cities.map((c) => (
+              {cityList.map((c) => (
                 <option key={c} value={c} className="text-black">
                   {c === all ? t("Toutes les villes") : c}
                 </option>
@@ -85,9 +89,13 @@ export function AddressFilters({
         )}
       </div>
       <p className="mt-3 flex flex-wrap items-center gap-x-3 text-[12px] text-muted-foreground" aria-live="polite">
-        <span>{total > 1 ? t("{n} adresses", { n: String(total) }) : t("{n} adresse", { n: String(total) })}</span>
+        <span>
+          {kind === "offre"
+            ? total > 1 ? t("{n} offres", { n: String(total) }) : t("{n} offre", { n: String(total) })
+            : total > 1 ? t("{n} adresses", { n: String(total) }) : t("{n} adresse", { n: String(total) })}
+        </span>
         {filtered && (
-          <button type="button" onClick={() => { onCategory(all); onCity(all); }} className="underline underline-offset-4 hover:text-foreground">
+          <button type="button" onClick={() => { onCategory(all); onCity?.(all); }} className="underline underline-offset-4 hover:text-foreground">
             {t("Effacer les filtres")}
           </button>
         )}

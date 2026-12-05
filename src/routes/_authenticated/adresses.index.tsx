@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { AppShell, ListHeader } from "@/components/art-de-vie/app-shell";
 import { EmptyState, ErrorState } from "@/components/art-de-vie/cards";
-import { AddressCard, AddressFilters, OffersTabs } from "@/components/art-de-vie/carnet";
+import { AddressCard, CatalogFilters, OffersTabs } from "@/components/art-de-vie/carnet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressesQuery, profileQuery } from "@/lib/adv-queries";
 import { cityFromTimezone, sortForMember } from "@/lib/carnet-rules";
@@ -61,7 +61,7 @@ function Page() {
       introduction="Les adresses que nous recommandons à nos membres. Nous réservons pour vous."
     >
       <OffersTabs active="adresses" className="mb-5" />
-      <AddressFilters
+      <CatalogFilters
         categories={categories}
         category={category}
         onCategory={setCategory}

@@ -640,6 +640,8 @@ export const EN: Record<string, string> = {
   "Toutes les villes": "All cities",
   "{n} adresses": "{n} addresses",
   "{n} adresse": "{n} address",
+  "{n} offres": "{n} offers",
+  "{n} offre": "{n} offer",
   "Effacer les filtres": "Clear filters",
   "L’offre du moment": "Offer of the moment",
   "Nos|adresses.": "Our|addresses.",
