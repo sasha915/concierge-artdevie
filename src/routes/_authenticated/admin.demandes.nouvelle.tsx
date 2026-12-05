@@ -27,6 +27,9 @@ const CATS = [
   { name: "Séjours", imageKey: "village-cotier" },
   { name: "Transferts", imageKey: "place-vendome" },
   { name: "Soins", imageKey: "bassin" },
+  { name: "Nuits", imageKey: "nuits" },
+  { name: "Billetterie", imageKey: "billetterie" },
+  { name: "Shopping", imageKey: "shopping" },
   { name: "Sur mesure", imageKey: "sur-mesure" },
 ] as const;
 type Cat = (typeof CATS)[number]["name"];

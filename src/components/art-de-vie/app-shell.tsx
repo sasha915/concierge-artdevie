@@ -35,7 +35,7 @@ export function BottomNav() {
       className={`fixed bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 z-50 grid h-16 w-[calc(100%-28px)] max-w-[500px] -translate-x-1/2 ${delegation ? "grid-cols-3" : "grid-cols-5"} items-center justify-items-center rounded-full border border-foreground/22 bg-primary-deep/86 px-2 text-foreground shadow-nav backdrop-blur-[18px] md:flex md:w-auto md:max-w-none md:gap-1 lg:hidden`}
     >
       {items.map(({ to, label, Icon }, index) => {
-        const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
+        const active = to === "/" ? pathname === "/" : pathname.startsWith(to) || (to === "/offres" && pathname.startsWith("/adresses"));
         return (
           <Link
             key={to}
@@ -124,7 +124,7 @@ export function TopBar({ title, action }: { title?: string; action?: ReactNode }
       >
         <Logo inverse className="lg:mr-3 lg:h-[24px] lg:w-auto" />
         {items.map(({ to, label }) => {
-          const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
+          const active = to === "/" ? pathname === "/" : pathname.startsWith(to) || (to === "/offres" && pathname.startsWith("/adresses"));
           return (
             <Button
               key={to}

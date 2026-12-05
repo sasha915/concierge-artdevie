@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { REQUEST_CATEGORIES } from "./request-categories";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -535,7 +536,7 @@ export const createRequestForMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({
     memberId: z.string().uuid(),
-    category: z.enum(["Tables", "Séjours", "Transferts", "Soins", "Sur mesure"]),
+    category: z.enum(REQUEST_CATEGORIES),
     title: z.string().trim().min(1).max(160),
     description: z.string().trim().max(4000).optional().or(z.literal("")),
     scheduledDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
@@ -1869,4 +1870,31 @@ export const resolvePaymentFailure = createServerFn({ method: "POST" })
     const { error } = await admin.from("payment_failures").update({ resolved_at: new Date().toISOString() }).eq("id", data.id).is("resolved_at", null);
     if (error) return { ok: false as const, reason: "Le suivi n’a pas pu être enregistré." };
     return { ok: true as const };
+  });
+
+/** Carnet d'adresses (5 décembre) : état de la copie depuis ClickUp, pour l'équipe. */
+export const getCarnetStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { admin } = await assertTeam(context as Ctx);
+    const [{ count }, { data: run }] = await Promise.all([
+      admin.from("addresses").select("id", { count: "exact", head: true }),
+      admin.from("carnet_sync_runs").select("started_at, finished_at, kept, removed, error").order("id", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    return { count: count ?? 0, lastRun: (run ?? null) as { started_at: string; finished_at: string | null; kept: number | null; removed: number | null; error: string | null } | null };
+  });
+
+/** Copie immédiate du carnet (administrateur). */
+export const syncCarnetNow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const admin = await assertAdmin(context as Ctx);
+    const { syncCarnet } = await import("./carnet.server");
+    try {
+      const res = await syncCarnet(admin);
+      if (res.skipped) return { ok: false as const, reason: "Le jeton ClickUp n’est pas encore enregistré dans Lovable." };
+      return { ok: true as const, kept: res.kept, removed: res.removed };
+    } catch (err) {
+      return { ok: false as const, reason: `La copie a échoué : ${String(err instanceof Error ? err.message : err).slice(0, 120)}` };
+    }
   });

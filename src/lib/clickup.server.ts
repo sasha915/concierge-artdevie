@@ -12,6 +12,7 @@ import {
   type DemandeValues,
   type FicheValues,
 } from "./clickup-rules";
+import { linkDemandeToAddress } from "./carnet.server";
 
 const API = "https://api.clickup.com/api/v2";
 
@@ -163,7 +164,7 @@ export async function syncMember(admin: any, memberId: string, dir: Directory): 
 export async function syncRequest(admin: any, requestId: string, dir: Directory): Promise<void> {
   const { data: r } = await admin
     .from("requests")
-    .select("id, user_id, category, status, title, description, scheduled_date, scheduled_time, guests, concierge_id, amount_cents, delegate_record, clickup_task_id, clickup_state")
+    .select("id, user_id, category, status, title, description, scheduled_date, scheduled_time, guests, concierge_id, amount_cents, delegate_record, address_id, clickup_task_id, clickup_state")
     .eq("id", requestId)
     .maybeSingle();
   if (!r) return;
@@ -171,12 +172,13 @@ export async function syncRequest(admin: any, requestId: string, dir: Directory)
   if (!member || (member.full_name === "Membre supprimé" && !member.email)) return;
 
   const fiche = member.clickup_task_id ?? (await syncMember(admin, member.id, dir));
-  const [{ data: proposals }, { data: invoices }, { data: review }, concierge, delegate] = await Promise.all([
+  const [{ data: proposals }, { data: invoices }, { data: review }, concierge, delegate, place] = await Promise.all([
     admin.from("request_proposals").select("id").eq("request_id", r.id).eq("status", "en attente").limit(1),
     admin.from("invoices").select("status, amount_cents").eq("request_id", r.id),
     admin.from("request_reviews").select("rating, comment").eq("request_id", r.id).maybeSingle(),
     r.concierge_id ? admin.from("profiles").select("email").eq("id", r.concierge_id).maybeSingle() : Promise.resolve({ data: null }),
     r.delegate_record ? admin.from("member_delegates").select("full_name").eq("id", r.delegate_record).maybeSingle() : Promise.resolve({ data: null }),
+    r.address_id ? admin.from("addresses").select("name, clickup_task_id").eq("id", r.address_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const paid = ((invoices ?? []) as Array<{ status: string; amount_cents: number }>).filter((i) => i.status === "Payée");
   const paidCents = paid.reduce((s, i) => s + i.amount_cents, 0);
@@ -187,6 +189,7 @@ export async function syncRequest(admin: any, requestId: string, dir: Directory)
     r.description?.trim() || "(sans précision)",
     "",
     `- Catégorie : ${r.category}`,
+    ...(place.data?.name ? [`- Adresse du carnet : ${place.data.name}`] : []),
     ...(r.scheduled_date ? [`- Date souhaitée : ${r.scheduled_date}${r.scheduled_time ? ` à ${r.scheduled_time} (heure du lieu)` : ""}`] : []),
     ...(r.guests ? [`- Personnes : ${r.guests}`] : []),
     `- Dans l'application : ${requestLink(r.id)}`,
@@ -205,6 +208,7 @@ export async function syncRequest(admin: any, requestId: string, dir: Directory)
     commentaire: review.data?.comment?.trim() || null,
     assignee: await dir.byEmail(concierge.data?.email),
     fiche: fiche ?? null,
+    adresse: place.data?.clickup_task_id ?? null,
   };
 
   let taskId: string | null = r.clickup_task_id;
@@ -224,7 +228,7 @@ export async function syncRequest(admin: any, requestId: string, dir: Directory)
       body: { name: values.name, status: values.status, markdown_content: values.description, assignees: values.assignee ? [values.assignee] : [], custom_fields: fields },
     });
     taskId = created.id;
-    state = { ...values, fiche: null }; // la relation à la fiche se pose juste après
+    state = { ...values, fiche: null, adresse: null }; // les relations (fiche, carnet) se posent juste après
     await admin.from("requests").update({ clickup_task_id: taskId, clickup_state: state }).eq("id", r.id);
   }
 
@@ -252,6 +256,7 @@ export async function syncRequest(admin: any, requestId: string, dir: Directory)
       await setField(taskId, CLICKUP.demande.ficheClient, { add: values.fiche ? [values.fiche] : [], rem: previous && previous !== values.fiche ? [previous] : [] });
     }
   }
+  if (changed.includes("adresse")) await linkDemandeToAddress(taskId, values.adresse, (state?.adresse ?? null) as string | null);
   if (changed.length) await admin.from("requests").update({ clickup_state: { ...(state ?? {}), ...values } }).eq("id", r.id);
 }
 

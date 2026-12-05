@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { Invoice, Offer, Profile, Referral, RequestItem } from "@/data/art-de-vie";
+import type { Address, Invoice, Offer, Profile, Referral, RequestItem } from "@/data/art-de-vie";
 
 export const requestsQuery = queryOptions({
   queryKey: ["requests"],
@@ -32,6 +32,26 @@ export const offersQuery = queryOptions({
       for (const x of s ?? []) if (x.path && x.signedUrl) signed[x.path] = x.signedUrl;
     }
     return rows.map((o) => ({ ...o, image_url: o.image_url ? signed[o.image_url] ?? null : null })) as Offer[];
+  },
+});
+
+/** Carnet d'adresses (5 décembre) : adresses recommandées, photos en liens signés d'une heure. */
+export const addressesQuery = queryOptions({
+  queryKey: ["addresses"],
+  queryFn: async (): Promise<Address[]> => {
+    const { data, error } = await supabase
+      .from("addresses")
+      .select("id, name, category, city, address, latitude, longitude, specialties, occasions, price_range, website, presentation_fr, presentation_en, photo_path")
+      .order("name", { ascending: true });
+    if (error) throw error;
+    const rows = data ?? [];
+    const paths = rows.map((a) => a.photo_path).filter((p): p is string => !!p);
+    const signed: Record<string, string> = {};
+    if (paths.length) {
+      const { data: s } = await supabase.storage.from("address-photos").createSignedUrls(paths, 3600);
+      for (const x of s ?? []) if (x.path && x.signedUrl) signed[x.path] = x.signedUrl;
+    }
+    return rows.map(({ photo_path, ...a }) => ({ ...a, photo_url: photo_path ? signed[photo_path] ?? null : null }));
   },
 });
 

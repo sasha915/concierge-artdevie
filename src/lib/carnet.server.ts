@@ -1,0 +1,132 @@
+/**
+ * Carnet d'adresses (5 décembre) : copie ClickUp → application, en sens unique.
+ * ClickUp reste la référence ; l'application ne garde que les adresses publiables (carnet-rules.ts)
+ * et leurs photos, copiées dans l'espace privé « address-photos ».
+ */
+import { CARNET, addressValues, field, photoAttachment, type CuField, type CuTask } from "./carnet-rules";
+
+const API = "https://api.clickup.com/api/v2";
+const BUCKET = "address-photos";
+const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+
+function token(): string | null {
+  return process.env["CLICKUP_API_TOKEN"] || null;
+}
+
+async function cu<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    method: init.method ?? "GET",
+    headers: { Authorization: token() ?? "", "content-type": "application/json" },
+    ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`ClickUp ${res.status} ${text.slice(0, 160)}`);
+  return (text ? JSON.parse(text) : {}) as T;
+}
+
+/** Toutes les tâches du carnet (pages de 100). */
+async function carnetTasks(): Promise<CuTask[]> {
+  const all: CuTask[] = [];
+  for (let page = 0; page < 30; page++) {
+    const data = await cu<{ tasks: CuTask[]; last_page?: boolean }>(`/list/${CARNET.listId}/task?include_closed=true&archived=false&subtasks=true&page=${page}`);
+    all.push(...data.tasks);
+    if (data.last_page !== false || data.tasks.length < 100) break;
+  }
+  return all;
+}
+
+async function downloadPhoto(url: string): Promise<{ bytes: Uint8Array; type: string } | null> {
+  // Les pièces jointes ClickUp se lisent d'ordinaire sans en-tête ; le jeton sert de repli.
+  for (const headers of [{}, { Authorization: token() ?? "" }]) {
+    const res = await fetch(url, { headers });
+    if (!res.ok) continue;
+    const type = (res.headers.get("content-type") ?? "").split(";")[0]!.trim();
+    if (!/^image\/(jpeg|png|webp)$/.test(type)) return null;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    return bytes.byteLength > 0 && bytes.byteLength <= MAX_PHOTO_BYTES ? { bytes, type } : null;
+  }
+  return null;
+}
+
+const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+type Existing = { id: string; clickup_task_id: string; photo_path: string | null; photo_source: string | null };
+
+/** Copie le carnet dans l'application. Ne supprime rien si ClickUp n'a rien renvoyé. */
+export async function syncCarnet(admin: any): Promise<{ skipped?: string; kept: number; removed: number }> {
+  if (!token()) return { skipped: "missing_CLICKUP_API_TOKEN", kept: 0, removed: 0 };
+  const { data: run } = await admin.from("carnet_sync_runs").insert({}).select("id").single();
+  try {
+    const tasks = await carnetTasks();
+    if (!tasks.length) throw new Error("carnet_vide");
+    const { data: rows } = await admin.from("addresses").select("id, clickup_task_id, photo_path, photo_source");
+    const existing = new Map<string, Existing>(((rows ?? []) as Existing[]).map((r) => [r.clickup_task_id, r]));
+    const kept = new Set<string>();
+
+    for (const task of tasks) {
+      const values = addressValues(task);
+      if (!values) continue;
+      kept.add(task.id);
+      const before = existing.get(task.id);
+      const attachment = photoAttachment(field(task, CARNET.fields.photo));
+      let photo: { photo_path: string | null; photo_source: string | null } = {
+        photo_path: before?.photo_path ?? null,
+        photo_source: before?.photo_source ?? null,
+      };
+      if (!attachment) {
+        photo = { photo_path: null, photo_source: null };
+      } else if (attachment.id !== before?.photo_source) {
+        const url = attachment.url_w_host || attachment.url;
+        const file = url ? await downloadPhoto(url) : null;
+        if (file) {
+          const path = `${task.id}/${attachment.id}.${EXT[file.type]}`;
+          const { error } = await admin.storage.from(BUCKET).upload(path, file.bytes, { contentType: file.type, upsert: true });
+          if (!error) photo = { photo_path: path, photo_source: attachment.id };
+        }
+      }
+      const { error } = await admin
+        .from("addresses")
+        .upsert({ ...values, ...photo, synced_at: new Date().toISOString() }, { onConflict: "clickup_task_id" });
+      if (error) throw new Error(`addresses: ${error.message}`);
+      if (before?.photo_path && before.photo_path !== photo.photo_path) await admin.storage.from(BUCKET).remove([before.photo_path]);
+    }
+
+    // Adresses retirées du carnet, repassées « à qualifier » ou décochées : elles quittent l'application.
+    const gone = [...existing.values()].filter((r) => !kept.has(r.clickup_task_id));
+    if (gone.length) {
+      await admin.from("addresses").delete().in("id", gone.map((r) => r.id));
+      const paths = gone.map((r) => r.photo_path).filter((p): p is string => !!p);
+      if (paths.length) await admin.storage.from(BUCKET).remove(paths);
+    }
+    if (run) await admin.from("carnet_sync_runs").update({ finished_at: new Date().toISOString(), kept: kept.size, removed: gone.length }).eq("id", run.id);
+    return { kept: kept.size, removed: gone.length };
+  } catch (err) {
+    const message = String(err instanceof Error ? err.message : err).slice(0, 300);
+    if (run) await admin.from("carnet_sync_runs").update({ finished_at: new Date().toISOString(), error: message }).eq("id", run.id);
+    throw err;
+  }
+}
+
+let demandesLieesField: string | null | undefined;
+
+/** Identifiant du champ « Demandes liées » du carnet (lu une fois par exécution). */
+async function demandesLieesFieldId(): Promise<string | null> {
+  if (demandesLieesField !== undefined) return demandesLieesField;
+  const data = await cu<{ fields: CuField[] }>(`/list/${CARNET.listId}/field`);
+  const wanted = CARNET.fields.demandesLiees.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  demandesLieesField = data.fields.find((f) => f.name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() === wanted)?.id ?? null;
+  return demandesLieesField;
+}
+
+/** Relie (ou délie) une tâche « Demandes Clients » à l'adresse du carnet dont elle vient. */
+export async function linkDemandeToAddress(demandeTaskId: string, addressTaskId: string | null, previousAddressTaskId: string | null): Promise<void> {
+  if (!addressTaskId && !previousAddressTaskId) return;
+  const fieldId = await demandesLieesFieldId();
+  if (!fieldId) return;
+  if (previousAddressTaskId && previousAddressTaskId !== addressTaskId) {
+    await cu(`/task/${previousAddressTaskId}/field/${fieldId}`, { method: "POST", body: { value: { add: [], rem: [demandeTaskId] } } });
+  }
+  if (addressTaskId) {
+    await cu(`/task/${addressTaskId}/field/${fieldId}`, { method: "POST", body: { value: { add: [demandeTaskId], rem: [] } } });
+  }
+}

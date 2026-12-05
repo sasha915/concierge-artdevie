@@ -41,6 +41,24 @@ export type Offer = {
   image_url?: string | null;
 };
 
+/** Carnet d'adresses (5 décembre) : adresse recommandée, copiée de ClickUp sans donnée interne. */
+export type Address = {
+  id: string;
+  name: string;
+  category: string;
+  city: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  specialties: string[];
+  occasions: string[];
+  price_range: string | null;
+  website: string | null;
+  presentation_fr: string | null;
+  presentation_en: string | null;
+  photo_url: string | null;
+};
+
 export type Invoice = {
   id: string;
   number: string;

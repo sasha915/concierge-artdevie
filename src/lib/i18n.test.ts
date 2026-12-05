@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { CATEGORY_NOTES, REQUEST_CATEGORIES } from "./request-categories";
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
 import { EN } from "./i18n-en";
@@ -27,7 +28,7 @@ for (const file of files(join(process.cwd(), "src"))) {
 /** Valeurs traduites à l'affichage (statuts, catégories, libellés des règles…). */
 const dynamicKeys = [
   "Nouvelle", "En cours", "Confirmée", "Terminée", "Annulée",
-  "Tables", "Séjours", "Transferts", "Soins", "Sur mesure",
+  ...REQUEST_CATEGORIES, ...Object.values(CATEGORY_NOTES),
   "Restaurant", "Bien-être", "Culture", "Voyage",
   "Toutes", "Abonnement", "Prestations", "Payée", "En attente", "Échouée", "Remboursée", "Remboursée en partie", "Contestée",
   "Invitation envoyée", "Contacté", "Membre",

@@ -1,0 +1,171 @@
+/**
+ * Carnet d'adresses (5 décembre) : règles pures de la copie ClickUp → application (testées dans carnet-rules.test.ts).
+ * Seules les adresses « recommandé » cochées « Visible membres » partent ; aucun champ interne n'est lu.
+ */
+import { isRequestCategory, type RequestCategory } from "./request-categories";
+
+export const CARNET = {
+  listId: "1200750000005137",
+  status: "recommandé",
+  fields: {
+    categorie: "Catégorie",
+    specialite: "Spécialité",
+    ville: "Ville",
+    gamme: "Gamme",
+    occasions: "Occasions",
+    emplacement: "Emplacement",
+    lien: "Lien (site / Instagram)",
+    visible: "Visible membres",
+    presentationFr: "Présentation membres FR",
+    presentationEn: "Présentation membres EN",
+    photo: "Photo",
+    demandesLiees: "Demandes liées",
+  },
+} as const;
+
+type Option = { id: string; name?: string; label?: string; orderindex?: number | string };
+export type CuField = { id: string; name: string; type: string; value?: unknown; type_config?: { options?: Option[] } };
+export type CuTask = { id: string; name: string; status?: { status?: string }; custom_fields?: CuField[] };
+export type CuAttachment = { id: string; url?: string; url_w_host?: string; mimetype?: string; extension?: string; title?: string };
+
+export type AddressValues = {
+  clickup_task_id: string;
+  name: string;
+  category: RequestCategory;
+  city: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  specialties: string[];
+  occasions: string[];
+  price_range: string | null;
+  website: string | null;
+  presentation_fr: string | null;
+  presentation_en: string | null;
+};
+
+const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+export function field(task: CuTask, name: string): CuField | undefined {
+  const wanted = norm(name);
+  return task.custom_fields?.find((f) => norm(f.name) === wanted);
+}
+
+function optionName(o: Option | undefined): string | null {
+  return (o?.name ?? o?.label ?? "").trim() || null;
+}
+
+/** Liste déroulante : la valeur est l'orderindex (ou l'identifiant) de l'option. */
+export function dropdownValue(f: CuField | undefined): string | null {
+  if (!f || f.value === null || f.value === undefined || f.value === "") return null;
+  const options = f.type_config?.options ?? [];
+  const v = f.value;
+  const found = options.find((o) => o.id === v || (o.orderindex !== undefined && String(o.orderindex) === String(v)));
+  return optionName(found);
+}
+
+/** Libellés (choix multiple) : la valeur est une liste d'identifiants d'options. */
+export function labelValues(f: CuField | undefined): string[] {
+  if (!f || !Array.isArray(f.value)) return [];
+  const options = f.type_config?.options ?? [];
+  return (f.value as unknown[])
+    .map((v) => optionName(options.find((o) => o.id === (typeof v === "object" && v ? (v as Option).id : v))))
+    .filter((x): x is string => !!x);
+}
+
+export function textValue(f: CuField | undefined): string | null {
+  if (!f || typeof f.value !== "string") return null;
+  return f.value.trim() || null;
+}
+
+export function checkboxValue(f: CuField | undefined): boolean {
+  return f?.value === true || f?.value === "true";
+}
+
+export function locationValue(f: CuField | undefined): { address: string | null; latitude: number | null; longitude: number | null } {
+  const v = (f?.value ?? null) as { formatted_address?: string; location?: { lat?: number; lng?: number } } | null;
+  if (!v || typeof v !== "object") return { address: null, latitude: null, longitude: null };
+  const lat = Number(v.location?.lat);
+  const lng = Number(v.location?.lng);
+  return {
+    address: v.formatted_address?.trim() || null,
+    latitude: Number.isFinite(lat) ? lat : null,
+    longitude: Number.isFinite(lng) ? lng : null,
+  };
+}
+
+/** Lien affichable : https ajouté si besoin, rien d'autre que http(s). */
+export function websiteValue(f: CuField | undefined): string | null {
+  const raw = textValue(f);
+  if (!raw) return null;
+  const withScheme = /^https?:\/\//i.test(raw) ? raw : `https://${raw.replace(/^\/+/, "")}`;
+  try {
+    const url = new URL(withScheme);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Première image du champ « Photo ». */
+export function photoAttachment(f: CuField | undefined): CuAttachment | null {
+  if (!f || !Array.isArray(f.value)) return null;
+  const images = (f.value as CuAttachment[]).filter((a) => /^image\/(jpeg|png|webp)$/.test(a.mimetype ?? "") || /^(jpe?g|png|webp)$/i.test(a.extension ?? ""));
+  return images[0] ?? null;
+}
+
+/** Une adresse part dans l'application seulement si elle est recommandée, cochée « Visible membres » et bien rangée. */
+export function isPublishable(task: CuTask): boolean {
+  if (norm(task.status?.status ?? "") !== norm(CARNET.status)) return false;
+  if (!checkboxValue(field(task, CARNET.fields.visible))) return false;
+  return isRequestCategory(dropdownValue(field(task, CARNET.fields.categorie)));
+}
+
+/** Valeurs copiées dans l'application (aucune donnée interne). */
+export function addressValues(task: CuTask): AddressValues | null {
+  if (!isPublishable(task)) return null;
+  const category = dropdownValue(field(task, CARNET.fields.categorie));
+  if (!isRequestCategory(category)) return null;
+  const place = locationValue(field(task, CARNET.fields.emplacement));
+  return {
+    clickup_task_id: task.id,
+    name: task.name.trim(),
+    category,
+    city: dropdownValue(field(task, CARNET.fields.ville)),
+    address: place.address,
+    latitude: place.latitude,
+    longitude: place.longitude,
+    specialties: labelValues(field(task, CARNET.fields.specialite)),
+    occasions: labelValues(field(task, CARNET.fields.occasions)),
+    price_range: dropdownValue(field(task, CARNET.fields.gamme)),
+    website: websiteValue(field(task, CARNET.fields.lien)),
+    presentation_fr: textValue(field(task, CARNET.fields.presentationFr)),
+    presentation_en: textValue(field(task, CARNET.fields.presentationEn)),
+  };
+}
+
+/** Tri pour le membre : sa ville d'abord, puis par nom. */
+export function sortForMember<T extends { city: string | null; name: string }>(rows: T[], memberCity: string | null): T[] {
+  const city = memberCity ? norm(memberCity) : null;
+  return [...rows].sort((a, b) => {
+    const ca = city && a.city && norm(a.city) === city ? 0 : 1;
+    const cb = city && b.city && norm(b.city) === city ? 0 : 1;
+    return ca - cb || a.name.localeCompare(b.name, "fr");
+  });
+}
+
+/** Ville du membre déduite de son fuseau (Europe/Paris → Paris), pour mettre ses adresses en tête. */
+const CITY_BY_TZ: Record<string, string> = {
+  "Europe/Paris": "Paris",
+  "Europe/London": "Londres",
+  "Europe/Monaco": "Monaco",
+  "Asia/Dubai": "Dubaï",
+  "America/New_York": "New York",
+  "America/Sao_Paulo": "São Paulo",
+  "Africa/Casablanca": "Marrakech",
+  "Europe/Madrid": "Marbella",
+  "Europe/Athens": "Athènes",
+};
+export function cityFromTimezone(tz: string | null | undefined): string | null {
+  return (tz && CITY_BY_TZ[tz]) || null;
+}

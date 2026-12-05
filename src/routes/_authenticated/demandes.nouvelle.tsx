@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
-import { requestsQuery } from "@/lib/adv-queries";
+import { addressesQuery, requestsQuery } from "@/lib/adv-queries";
 import { formatTime } from "@/data/art-de-vie";
 import { RHYTHMS, rhythmLabel, type Rhythm } from "@/lib/planning-rules";
 import { createRecurringFromRequest } from "@/lib/messages.functions";
@@ -26,16 +26,24 @@ import { locale, t, tPair } from "@/lib/i18n";
 import { useDelegation } from "@/components/art-de-vie/use-delegation";
 import { LabeledField } from "@/components/art-de-vie/field";
 import { createDelegateRequest } from "@/lib/delegates.functions";
+import { CATEGORY_NOTES, guestsLabelFor, type RequestCategory } from "@/lib/request-categories";
 
 const cats = [
-  { name: "Tables", note: "Restaurants et tables privées", image: entree.url, imageKey: "entree-de-nuit" },
-  { name: "Séjours", note: "Hôtels, villas, escapades", image: village.url, imageKey: "village-cotier" },
-  { name: "Transferts", note: "Chauffeurs et trajets privés", image: vendome.url, imageKey: "place-vendome" },
-  { name: "Soins", note: "Spa et soins à domicile", image: bassin.url, imageKey: "bassin" },
+  { name: "Tables", note: CATEGORY_NOTES["Tables"], image: entree.url, imageKey: "entree-de-nuit" },
+  { name: "Séjours", note: CATEGORY_NOTES["Séjours"], image: village.url, imageKey: "village-cotier" },
+  { name: "Transferts", note: CATEGORY_NOTES["Transferts"], image: vendome.url, imageKey: "place-vendome" },
+  { name: "Soins", note: CATEGORY_NOTES["Soins"], image: bassin.url, imageKey: "bassin" },
 ] as const;
 
-const surMesure = { name: "Sur mesure", note: "Billetterie, intendance, démarches", imageKey: "sur-mesure" } as const;
-const allCats = [...cats, surMesure];
+/** Catégories sans photo (5 décembre) : présentées en tuiles typographiques. */
+const moreCats = [
+  { name: "Nuits", note: CATEGORY_NOTES["Nuits"], imageKey: "nuits" },
+  { name: "Billetterie", note: CATEGORY_NOTES["Billetterie"], imageKey: "billetterie" },
+  { name: "Shopping", note: CATEGORY_NOTES["Shopping"], imageKey: "shopping" },
+] as const;
+
+const surMesure = { name: "Sur mesure", note: CATEGORY_NOTES["Sur mesure"], imageKey: "sur-mesure" } as const;
+const allCats = [...cats, ...moreCats, surMesure];
 
 /** Date du jour dans la ville du membre, pour interdire une date passée. */
 function todayIso(): string {
@@ -51,11 +59,13 @@ function rejectionMessage(message: string | undefined): string {
 }
 
 export const Route = createFileRoute("/_authenticated/demandes/nouvelle")({
-  validateSearch: (search: Record<string, unknown>): { offer?: string | undefined; renew?: string | undefined; category?: string | undefined; partner?: string | undefined } => ({
+  validateSearch: (search: Record<string, unknown>): { offer?: string | undefined; renew?: string | undefined; category?: string | undefined; partner?: string | undefined; address?: string | undefined } => ({
     offer: typeof search["offer"] === "string" ? search["offer"] : undefined,
     renew: typeof search["renew"] === "string" ? search["renew"] : undefined,
     category: typeof search["category"] === "string" && allCats.some((c) => c.name === search["category"]) ? search["category"] : undefined,
     partner: typeof search["partner"] === "string" ? search["partner"].slice(0, 200) : undefined,
+    // Carnet d'adresses (5 décembre) : demande faite depuis une adresse recommandée.
+    address: typeof search["address"] === "string" && /^[0-9a-f-]{36}$/i.test(search["address"]) ? search["address"] : undefined,
   }),
   head: () => ({
     meta: [
@@ -72,11 +82,13 @@ function Page() {
   // Lot 5.4 : un proche autorisé envoie sa demande par le serveur, sans récurrence.
   const { delegation } = useDelegation();
   const createAsDelegate = useServerFn(createDelegateRequest);
-  const { offer, renew, category: offerCategory, partner } = Route.useSearch();
+  const { offer, renew, category: offerCategory, partner, address } = Route.useSearch();
   const queryClient = useQueryClient();
   const { data: previous = [] } = useQuery(requestsQuery);
-  // Depuis une offre : catégorie déjà choisie, on commence aux précisions.
-  const [step, setStep] = useState<1 | 2 | 3>(offer && offerCategory ? 2 : 1);
+  const { data: addresses = [] } = useQuery({ ...addressesQuery, enabled: !!address && !delegation });
+  const place = address ? addresses.find((a) => a.id === address) ?? null : null;
+  // Depuis une offre ou une adresse : catégorie déjà choisie, on commence aux précisions.
+  const [step, setStep] = useState<1 | 2 | 3>((offer || address) && offerCategory ? 2 : 1);
   const [category, setCategory] = useState(offerCategory ?? "Tables");
   const [title, setTitle] = useState(offer ?? "");
   const [date, setDate] = useState("");
@@ -104,6 +116,11 @@ function Page() {
     if (target) { target.setAttribute("tabindex", "-1"); target.focus({ preventScroll: true }); }
   }, [step]);
 
+  // Depuis une adresse : son nom devient l'intitulé de la demande.
+  useEffect(() => {
+    if (place) setTitle((current: string) => current || place.name);
+  }, [place]);
+
   // « Renouveler cette demande » : catégorie, prestation, couverts et précisions repris, date laissée vide.
   const [renewed, setRenewed] = useState(false);
   useEffect(() => {
@@ -126,7 +143,7 @@ function Page() {
     if (delegation) {
       try {
         const res = await createAsDelegate({ data: {
-          category: category as "Tables" | "Séjours" | "Transferts" | "Soins" | "Sur mesure",
+          category: category as RequestCategory,
           title: title || `${t("Demande")} ${t(category).toLowerCase()}`,
           description,
           scheduledDate: date,
@@ -164,6 +181,8 @@ function Page() {
         scheduled_time: time || null,
         guests: guests ? Number(guests) : null,
         image_key: allCats.find((cat) => cat.name === category)?.imageKey ?? "entree-de-nuit",
+        // Colonne posée par la migration 0040 : envoyée seulement pour une demande faite depuis une adresse.
+        ...(place ? { address_id: place.id } : {}),
       });
     // 23505 : la demande existe déjà (premier envoi parvenu malgré une erreur réseau) ; on la considère transmise.
     if (insertError && insertError.code !== "23505") {
@@ -269,6 +288,29 @@ function Page() {
                 </Button>
               ))}
             </div>
+            <div className="mt-3 grid grid-cols-3 gap-3 md:mt-4 md:gap-4">
+              {moreCats.map((cat) => (
+                <Button
+                  key={cat.name}
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setCategory(cat.name)}
+                  aria-pressed={category === cat.name}
+                  className={cn(
+                    "relative h-[112px] overflow-hidden rounded-[18px] border-2 bg-panel p-0 text-left text-foreground transition-transform active:scale-[0.98] md:h-[140px] lg:h-[160px]",
+                    category === cat.name ? "border-primary" : "border-transparent",
+                  )}
+                >
+                  <span className="absolute right-2.5 top-2.5 flex size-7 items-center justify-center rounded-full border border-foreground/60 bg-foreground/10">
+                    {category === cat.name && <Check className="size-4" />}
+                  </span>
+                  <span className="absolute inset-x-3 bottom-3 whitespace-normal md:inset-x-4 md:bottom-4">
+                    <strong className="block text-[17px] font-normal md:text-[24px] lg:text-[28px]">{t(cat.name)}</strong>
+                    <small className="mt-1 hidden text-[11px] leading-4 md:block">{t(cat.note)}</small>
+                  </span>
+                </Button>
+              ))}
+            </div>
             <Button
               type="button"
               variant="ghost"
@@ -340,7 +382,7 @@ function Page() {
                   <Field label={t("Heure")}>
                     <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
                   </Field>
-                  <Field label={category === "Tables" ? t("Couverts") : t("Personnes")}>
+                  <Field label={t(guestsLabelFor(category))}>
                     <Input
                       type="number"
                       min="1"
@@ -426,7 +468,8 @@ function Page() {
                   value={date ? new Date(`${date}T12:00:00`).toLocaleDateString(locale()) : t("À définir")}
                 />
                 <Review label={t("Heure")} value={time ? formatTime(time) : t("À définir")} />
-                <Review label={category === "Tables" ? t("Couverts") : t("Personnes")} value={guests || t("À définir")} />
+                <Review label={t(guestsLabelFor(category))} value={guests || t("À définir")} />
+                {place && <Review label={t("Adresse")} value={place.name} />}
                 <Review label={t("Précisions")} value={description || t("Aucune")} />
                 {rhythm !== "aucune" && <Review label={t("Récurrence")} value={t(rhythmLabel(rhythm))} />}
               </dl>

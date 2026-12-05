@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { imageFor } from "@/data/art-de-vie";
 import { adminOffersQuery } from "@/lib/admin-queries";
-import { createOffer, updateOffer, setOfferPublished, uploadOfferImage, OFFER_CATEGORIES, type AdminOffer, type OfferInput } from "@/lib/admin.functions";
+import { createOffer, updateOffer, setOfferPublished, uploadOfferImage, OFFER_CATEGORIES, getCarnetStatus, syncCarnetNow, type AdminOffer, type OfferInput } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/offres")({
   beforeLoad: ({ context }) => { if (context.teamRole !== "admin") throw redirect({ to: "/admin" }); },
@@ -53,6 +53,8 @@ function Page() {
     </header>
 
     {notice && <p role="status" className={`mb-5 rounded-2xl p-4 text-xs leading-5 text-primary ${notice.ok ? "bg-primary/10" : "border border-primary/25"}`}>{notice.text}</p>}
+
+    <CarnetPanel />
 
     {/* Maquette V4 : liste à gauche, formulaire permanent en colonne beige à droite. */}
     <div className="grid min-w-0 gap-6 lg:grid-cols-12">
@@ -150,4 +152,39 @@ function OfferForm({ offer, onDone, onCancel }: { offer: AdminOffer | null; onDo
       {offer && <Button type="button" variant="outline" size="lg" className="w-full" onClick={onCancel}>Annuler</Button>}
     </div>
   </form>;
+}
+
+/** Carnet d'adresses (5 décembre) : copie depuis ClickUp, en lecture seule ici. */
+function CarnetPanel() {
+  const qc = useQueryClient();
+  const status = useServerFn(getCarnetStatus);
+  const sync = useServerFn(syncCarnetNow);
+  const { data } = useQuery({ queryKey: ["admin", "carnet"], queryFn: () => status() });
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  async function run() {
+    setBusy(true); setMessage(null);
+    try {
+      const r = await sync();
+      setMessage(r.ok ? `${r.kept} adresse(s) visibles des membres${r.removed ? `, ${r.removed} retirée(s)` : ""}.` : r.reason);
+      await qc.invalidateQueries({ queryKey: ["admin", "carnet"] });
+      await qc.invalidateQueries({ queryKey: ["addresses"] });
+    } catch { setMessage("La copie a échoué."); }
+    finally { setBusy(false); }
+  }
+  const last = data?.lastRun;
+  return <section className="team-panel mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[28px] p-5">
+    <div className="min-w-0">
+      <p className="eyebrow team-mention">Carnet d’adresses</p>
+      <p className="mt-2 text-[14px] text-primary">{data ? `${data.count} adresse(s) visibles des membres` : "…"}</p>
+      <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
+        Tenu dans ClickUp (Conciergerie › Carnet d’adresses) : seules les adresses « recommandé » cochées « Visible membres » apparaissent, copiées chaque heure.
+        {last ? ` Dernière copie : ${new Date(last.started_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}${last.error ? ` (échec : ${last.error})` : ""}.` : ""}
+      </p>
+      {message && <p role="status" className="mt-2 text-[12px] text-primary">{message}</p>}
+    </div>
+    <button type="button" disabled={busy} onClick={() => void run()} className="h-11 rounded-full bg-primary px-5 text-[13px] font-medium text-primary-foreground disabled:opacity-60">
+      {busy ? "Copie en cours…" : "Copier maintenant"}
+    </button>
+  </section>;
 }

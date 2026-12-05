@@ -23,6 +23,8 @@ import { Route as AuthenticatedAdminEquipeRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminOffresRouteImport } from './routes/_authenticated/admin.offres'
 import { Route as AuthenticatedAdminParrainagesRouteImport } from './routes/_authenticated/admin.parrainages'
 import { Route as AuthenticatedAdminReponsesTypesRouteImport } from './routes/_authenticated/admin.reponses-types'
+import { Route as AuthenticatedAdressesIndexRouteImport } from './routes/_authenticated/adresses.index'
+import { Route as AuthenticatedAdressesAddressIdRouteImport } from './routes/_authenticated/adresses.$addressId'
 import { Route as AuthenticatedDemandesIndexRouteImport } from './routes/_authenticated/demandes.index'
 import { Route as AuthenticatedDemandesRequestIdRouteImport } from './routes/_authenticated/demandes.$requestId'
 import { Route as AuthenticatedDemandesNouvelleRouteImport } from './routes/_authenticated/demandes.nouvelle'
@@ -36,6 +38,7 @@ import { Route as AuthenticatedMembershipParrainerRouteImport } from './routes/_
 import { Route as AuthenticatedMembershipPreferencesRouteImport } from './routes/_authenticated/membership.preferences'
 import { Route as AuthenticatedMembershipProchesRouteImport } from './routes/_authenticated/membership.proches'
 import { Route as AuthenticatedMembershipReleveRouteImport } from './routes/_authenticated/membership.releve'
+import { Route as ApiPublicCarnetSyncRouteImport } from './routes/api/public/carnet-sync'
 import { Route as ApiPublicClickupSyncRouteImport } from './routes/api/public/clickup-sync'
 import { Route as ApiPublicMollieWebhookRouteImport } from './routes/api/public/mollie-webhook'
 import { Route as ApiPublicNotifyConciergeRouteImport } from './routes/api/public/notify-concierge'
@@ -122,6 +125,18 @@ const AuthenticatedAdminReponsesTypesRoute =
     path: '/reponses-types',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdressesIndexRoute =
+  AuthenticatedAdressesIndexRouteImport.update({
+    id: '/adresses/',
+    path: '/adresses/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdressesAddressIdRoute =
+  AuthenticatedAdressesAddressIdRouteImport.update({
+    id: '/adresses/$addressId',
+    path: '/adresses/$addressId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDemandesIndexRoute =
   AuthenticatedDemandesIndexRouteImport.update({
     id: '/demandes/',
@@ -200,6 +215,11 @@ const AuthenticatedMembershipReleveRoute =
     path: '/membership/releve',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicCarnetSyncRoute = ApiPublicCarnetSyncRouteImport.update({
+  id: '/api/public/carnet-sync',
+  path: '/api/public/carnet-sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicClickupSyncRoute = ApiPublicClickupSyncRouteImport.update({
   id: '/api/public/clickup-sync',
   path: '/api/public/clickup-sync',
@@ -272,6 +292,7 @@ export interface FileRoutesByFullPath {
   '/admin/offres': typeof AuthenticatedAdminOffresRoute
   '/admin/parrainages': typeof AuthenticatedAdminParrainagesRoute
   '/admin/reponses-types': typeof AuthenticatedAdminReponsesTypesRoute
+  '/adresses/$addressId': typeof AuthenticatedAdressesAddressIdRoute
   '/demandes/$requestId': typeof AuthenticatedDemandesRequestIdRoute
   '/demandes/nouvelle': typeof AuthenticatedDemandesNouvelleRoute
   '/demandes/recurrentes': typeof AuthenticatedDemandesRecurrentesRoute
@@ -283,10 +304,12 @@ export interface FileRoutesByFullPath {
   '/membership/preferences': typeof AuthenticatedMembershipPreferencesRoute
   '/membership/proches': typeof AuthenticatedMembershipProchesRoute
   '/membership/releve': typeof AuthenticatedMembershipReleveRoute
+  '/api/public/carnet-sync': typeof ApiPublicCarnetSyncRoute
   '/api/public/clickup-sync': typeof ApiPublicClickupSyncRoute
   '/api/public/mollie-webhook': typeof ApiPublicMollieWebhookRoute
   '/api/public/notify-concierge': typeof ApiPublicNotifyConciergeRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/adresses/': typeof AuthenticatedAdressesIndexRoute
   '/demandes/': typeof AuthenticatedDemandesIndexRoute
   '/membership/': typeof AuthenticatedMembershipIndexRoute
   '/admin/demandes/$requestId': typeof AuthenticatedAdminDemandesRequestIdRoute
@@ -309,6 +332,7 @@ export interface FileRoutesByTo {
   '/admin/offres': typeof AuthenticatedAdminOffresRoute
   '/admin/parrainages': typeof AuthenticatedAdminParrainagesRoute
   '/admin/reponses-types': typeof AuthenticatedAdminReponsesTypesRoute
+  '/adresses/$addressId': typeof AuthenticatedAdressesAddressIdRoute
   '/demandes/$requestId': typeof AuthenticatedDemandesRequestIdRoute
   '/demandes/nouvelle': typeof AuthenticatedDemandesNouvelleRoute
   '/demandes/recurrentes': typeof AuthenticatedDemandesRecurrentesRoute
@@ -320,10 +344,12 @@ export interface FileRoutesByTo {
   '/membership/preferences': typeof AuthenticatedMembershipPreferencesRoute
   '/membership/proches': typeof AuthenticatedMembershipProchesRoute
   '/membership/releve': typeof AuthenticatedMembershipReleveRoute
+  '/api/public/carnet-sync': typeof ApiPublicCarnetSyncRoute
   '/api/public/clickup-sync': typeof ApiPublicClickupSyncRoute
   '/api/public/mollie-webhook': typeof ApiPublicMollieWebhookRoute
   '/api/public/notify-concierge': typeof ApiPublicNotifyConciergeRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/adresses': typeof AuthenticatedAdressesIndexRoute
   '/demandes': typeof AuthenticatedDemandesIndexRoute
   '/membership': typeof AuthenticatedMembershipIndexRoute
   '/admin/demandes/$requestId': typeof AuthenticatedAdminDemandesRequestIdRoute
@@ -349,6 +375,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/offres': typeof AuthenticatedAdminOffresRoute
   '/_authenticated/admin/parrainages': typeof AuthenticatedAdminParrainagesRoute
   '/_authenticated/admin/reponses-types': typeof AuthenticatedAdminReponsesTypesRoute
+  '/_authenticated/adresses/$addressId': typeof AuthenticatedAdressesAddressIdRoute
   '/_authenticated/demandes/$requestId': typeof AuthenticatedDemandesRequestIdRoute
   '/_authenticated/demandes/nouvelle': typeof AuthenticatedDemandesNouvelleRoute
   '/_authenticated/demandes/recurrentes': typeof AuthenticatedDemandesRecurrentesRoute
@@ -360,10 +387,12 @@ export interface FileRoutesById {
   '/_authenticated/membership/preferences': typeof AuthenticatedMembershipPreferencesRoute
   '/_authenticated/membership/proches': typeof AuthenticatedMembershipProchesRoute
   '/_authenticated/membership/releve': typeof AuthenticatedMembershipReleveRoute
+  '/api/public/carnet-sync': typeof ApiPublicCarnetSyncRoute
   '/api/public/clickup-sync': typeof ApiPublicClickupSyncRoute
   '/api/public/mollie-webhook': typeof ApiPublicMollieWebhookRoute
   '/api/public/notify-concierge': typeof ApiPublicNotifyConciergeRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/_authenticated/adresses/': typeof AuthenticatedAdressesIndexRoute
   '/_authenticated/demandes/': typeof AuthenticatedDemandesIndexRoute
   '/_authenticated/membership/': typeof AuthenticatedMembershipIndexRoute
   '/_authenticated/admin/demandes/$requestId': typeof AuthenticatedAdminDemandesRequestIdRoute
@@ -389,6 +418,7 @@ export interface FileRouteTypes {
     | '/admin/offres'
     | '/admin/parrainages'
     | '/admin/reponses-types'
+    | '/adresses/$addressId'
     | '/demandes/$requestId'
     | '/demandes/nouvelle'
     | '/demandes/recurrentes'
@@ -400,10 +430,12 @@ export interface FileRouteTypes {
     | '/membership/preferences'
     | '/membership/proches'
     | '/membership/releve'
+    | '/api/public/carnet-sync'
     | '/api/public/clickup-sync'
     | '/api/public/mollie-webhook'
     | '/api/public/notify-concierge'
     | '/admin/'
+    | '/adresses/'
     | '/demandes/'
     | '/membership/'
     | '/admin/demandes/$requestId'
@@ -426,6 +458,7 @@ export interface FileRouteTypes {
     | '/admin/offres'
     | '/admin/parrainages'
     | '/admin/reponses-types'
+    | '/adresses/$addressId'
     | '/demandes/$requestId'
     | '/demandes/nouvelle'
     | '/demandes/recurrentes'
@@ -437,10 +470,12 @@ export interface FileRouteTypes {
     | '/membership/preferences'
     | '/membership/proches'
     | '/membership/releve'
+    | '/api/public/carnet-sync'
     | '/api/public/clickup-sync'
     | '/api/public/mollie-webhook'
     | '/api/public/notify-concierge'
     | '/admin'
+    | '/adresses'
     | '/demandes'
     | '/membership'
     | '/admin/demandes/$requestId'
@@ -465,6 +500,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/offres'
     | '/_authenticated/admin/parrainages'
     | '/_authenticated/admin/reponses-types'
+    | '/_authenticated/adresses/$addressId'
     | '/_authenticated/demandes/$requestId'
     | '/_authenticated/demandes/nouvelle'
     | '/_authenticated/demandes/recurrentes'
@@ -476,10 +512,12 @@ export interface FileRouteTypes {
     | '/_authenticated/membership/preferences'
     | '/_authenticated/membership/proches'
     | '/_authenticated/membership/releve'
+    | '/api/public/carnet-sync'
     | '/api/public/clickup-sync'
     | '/api/public/mollie-webhook'
     | '/api/public/notify-concierge'
     | '/_authenticated/admin/'
+    | '/_authenticated/adresses/'
     | '/_authenticated/demandes/'
     | '/_authenticated/membership/'
     | '/_authenticated/admin/demandes/$requestId'
@@ -495,6 +533,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ConnexionRoute: typeof ConnexionRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiPublicCarnetSyncRoute: typeof ApiPublicCarnetSyncRoute
   ApiPublicClickupSyncRoute: typeof ApiPublicClickupSyncRoute
   ApiPublicMollieWebhookRoute: typeof ApiPublicMollieWebhookRoute
   ApiPublicNotifyConciergeRoute: typeof ApiPublicNotifyConciergeRoute
@@ -600,6 +639,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminReponsesTypesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/adresses/': {
+      id: '/_authenticated/adresses/'
+      path: '/adresses'
+      fullPath: '/adresses/'
+      preLoaderRoute: typeof AuthenticatedAdressesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/adresses/$addressId': {
+      id: '/_authenticated/adresses/$addressId'
+      path: '/adresses/$addressId'
+      fullPath: '/adresses/$addressId'
+      preLoaderRoute: typeof AuthenticatedAdressesAddressIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/demandes/': {
       id: '/_authenticated/demandes/'
       path: '/demandes'
@@ -690,6 +743,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/membership/releve'
       preLoaderRoute: typeof AuthenticatedMembershipReleveRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/carnet-sync': {
+      id: '/api/public/carnet-sync'
+      path: '/api/public/carnet-sync'
+      fullPath: '/api/public/carnet-sync'
+      preLoaderRoute: typeof ApiPublicCarnetSyncRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/clickup-sync': {
       id: '/api/public/clickup-sync'
@@ -804,6 +864,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBienvenueRoute: typeof AuthenticatedBienvenueRoute
   AuthenticatedOffresRoute: typeof AuthenticatedOffresRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedAdressesAddressIdRoute: typeof AuthenticatedAdressesAddressIdRoute
   AuthenticatedDemandesRequestIdRoute: typeof AuthenticatedDemandesRequestIdRoute
   AuthenticatedDemandesNouvelleRoute: typeof AuthenticatedDemandesNouvelleRoute
   AuthenticatedDemandesRecurrentesRoute: typeof AuthenticatedDemandesRecurrentesRoute
@@ -815,6 +876,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMembershipPreferencesRoute: typeof AuthenticatedMembershipPreferencesRoute
   AuthenticatedMembershipProchesRoute: typeof AuthenticatedMembershipProchesRoute
   AuthenticatedMembershipReleveRoute: typeof AuthenticatedMembershipReleveRoute
+  AuthenticatedAdressesIndexRoute: typeof AuthenticatedAdressesIndexRoute
   AuthenticatedDemandesIndexRoute: typeof AuthenticatedDemandesIndexRoute
   AuthenticatedMembershipIndexRoute: typeof AuthenticatedMembershipIndexRoute
   AuthenticatedDemandesRequestIdModifierRoute: typeof AuthenticatedDemandesRequestIdModifierRoute
@@ -827,6 +889,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBienvenueRoute: AuthenticatedBienvenueRoute,
   AuthenticatedOffresRoute: AuthenticatedOffresRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedAdressesAddressIdRoute: AuthenticatedAdressesAddressIdRoute,
   AuthenticatedDemandesRequestIdRoute: AuthenticatedDemandesRequestIdRoute,
   AuthenticatedDemandesNouvelleRoute: AuthenticatedDemandesNouvelleRoute,
   AuthenticatedDemandesRecurrentesRoute: AuthenticatedDemandesRecurrentesRoute,
@@ -841,6 +904,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedMembershipPreferencesRoute,
   AuthenticatedMembershipProchesRoute: AuthenticatedMembershipProchesRoute,
   AuthenticatedMembershipReleveRoute: AuthenticatedMembershipReleveRoute,
+  AuthenticatedAdressesIndexRoute: AuthenticatedAdressesIndexRoute,
   AuthenticatedDemandesIndexRoute: AuthenticatedDemandesIndexRoute,
   AuthenticatedMembershipIndexRoute: AuthenticatedMembershipIndexRoute,
   AuthenticatedDemandesRequestIdModifierRoute:
@@ -856,6 +920,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ConnexionRoute: ConnexionRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiPublicCarnetSyncRoute: ApiPublicCarnetSyncRoute,
   ApiPublicClickupSyncRoute: ApiPublicClickupSyncRoute,
   ApiPublicMollieWebhookRoute: ApiPublicMollieWebhookRoute,
   ApiPublicNotifyConciergeRoute: ApiPublicNotifyConciergeRoute,

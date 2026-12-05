@@ -4,5 +4,8 @@ export const REQUEST_IMAGE: Record<string, string> = {
   "Séjours": "village-cotier",
   Transferts: "place-vendome",
   Soins: "bassin",
+  Nuits: "nuits",
+  Billetterie: "billetterie",
+  Shopping: "shopping",
   "Sur mesure": "sur-mesure",
 };

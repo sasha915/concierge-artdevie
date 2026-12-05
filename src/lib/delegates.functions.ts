@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { REQUEST_CATEGORIES } from "./request-categories";
 import { z } from "zod";
 import { REQUEST_IMAGE } from "@/lib/request-images";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -194,7 +195,7 @@ export const getDelegateFileUrl = createServerFn({ method: "GET" })
 export const createDelegateRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({
-    category: z.enum(["Tables", "Séjours", "Transferts", "Soins", "Sur mesure"]),
+    category: z.enum(REQUEST_CATEGORIES),
     title: z.string().trim().min(1).max(160),
     description: z.string().trim().max(4000).optional().or(z.literal("")),
     scheduledDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),

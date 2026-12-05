@@ -14,6 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
+      addresses: {
+        Row: {
+          address: string | null
+          category: string
+          city: string | null
+          clickup_task_id: string
+          created_at: string
+          id: string
+          latitude: number | null
+          longitude: number | null
+          name: string
+          occasions: string[]
+          photo_path: string | null
+          photo_source: string | null
+          presentation_en: string | null
+          presentation_fr: string | null
+          price_range: string | null
+          specialties: string[]
+          synced_at: string
+          website: string | null
+        }
+        Insert: {
+          address?: string | null
+          category: string
+          city?: string | null
+          clickup_task_id: string
+          created_at?: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          occasions?: string[]
+          photo_path?: string | null
+          photo_source?: string | null
+          presentation_en?: string | null
+          presentation_fr?: string | null
+          price_range?: string | null
+          specialties?: string[]
+          synced_at?: string
+          website?: string | null
+        }
+        Update: {
+          address?: string | null
+          category?: string
+          city?: string | null
+          clickup_task_id?: string
+          created_at?: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          occasions?: string[]
+          photo_path?: string | null
+          photo_source?: string | null
+          presentation_en?: string | null
+          presentation_fr?: string | null
+          price_range?: string | null
+          specialties?: string[]
+          synced_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
       admin_gate_attempts: {
         Row: {
           created_at: string
@@ -32,6 +95,33 @@ export type Database = {
           id?: never
           succeeded?: boolean
           user_id?: string
+        }
+        Relationships: []
+      }
+      carnet_sync_runs: {
+        Row: {
+          error: string | null
+          finished_at: string | null
+          id: number
+          kept: number | null
+          removed: number | null
+          started_at: string
+        }
+        Insert: {
+          error?: string | null
+          finished_at?: string | null
+          id?: never
+          kept?: number | null
+          removed?: number | null
+          started_at?: string
+        }
+        Update: {
+          error?: string | null
+          finished_at?: string | null
+          id?: never
+          kept?: number | null
+          removed?: number | null
+          started_at?: string
         }
         Relationships: []
       }
@@ -855,6 +945,7 @@ export type Database = {
       }
       requests: {
         Row: {
+          address_id: string | null
           amount_cents: number | null
           clickup_state: Json | null
           clickup_task_id: string | null
@@ -877,6 +968,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          address_id?: string | null
           amount_cents?: number | null
           clickup_state?: Json | null
           clickup_task_id?: string | null
@@ -899,6 +991,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          address_id?: string | null
           amount_cents?: number | null
           clickup_state?: Json | null
           clickup_task_id?: string | null
@@ -921,6 +1014,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "requests_address_id_fkey"
+            columns: ["address_id"]
+            isOneToOne: false
+            referencedRelation: "addresses"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "requests_delegate_record_fkey"
             columns: ["delegate_record"]

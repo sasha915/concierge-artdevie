@@ -206,7 +206,7 @@ export function Photo({
         />
       ) : (
         <>
-          {category === "Sur mesure" && (
+          {category && ["Sur mesure", "Nuits", "Billetterie", "Shopping"].includes(category) && (
             <img
               src={logoBeige}
               alt=""
