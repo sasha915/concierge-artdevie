@@ -1,4 +1,5 @@
 import { carnetClient } from "./carnet-client";
+import { currentCategory } from "./request-categories";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Address, Invoice, Offer, Profile, Referral, RequestItem } from "@/data/art-de-vie";
@@ -12,7 +13,7 @@ export const requestsQuery = queryOptions({
       .order("scheduled_date", { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: true });
     if (error) throw error;
-    return (data ?? []) as unknown as RequestItem[];
+    return ((data ?? []) as unknown as RequestItem[]).map((r) => ({ ...r, category: currentCategory(r.category) }));
   },
 });
 
@@ -32,7 +33,7 @@ export const offersQuery = queryOptions({
       const { data: s } = await supabase.storage.from("offer-images").createSignedUrls(paths, 3600);
       for (const x of s ?? []) if (x.path && x.signedUrl) signed[x.path] = x.signedUrl;
     }
-    return rows.map((o) => ({ ...o, image_url: o.image_url ? signed[o.image_url] ?? null : null })) as Offer[];
+    return rows.map((o) => ({ ...o, category: currentCategory(o.category), image_url: o.image_url ? signed[o.image_url] ?? null : null })) as Offer[];
   },
 });
 

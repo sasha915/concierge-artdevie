@@ -33,10 +33,12 @@ export const CLICKUP = {
       "Séjours": "afe6533a-c14e-42e8-8c52-175d5c7fc6c0",
       Transferts: "d5542b06-732f-4c42-bad5-0d6a08867f93",
       Soins: "a73c18c7-9c67-41c8-88a9-2ae513a2b43b",
+      "Bien-être": "a73c18c7-9c67-41c8-88a9-2ae513a2b43b",
       "Sur mesure": "a73c18c7-9c67-41c8-88a9-2ae513a2b43b",
       // 5 décembre : nouvelles catégories, rangées avec les types existants les plus proches.
       Nuits: "c3333fcb-8114-4e67-957c-85f690e9ca08",
       Billetterie: "c3333fcb-8114-4e67-957c-85f690e9ca08",
+      "Événements": "c3333fcb-8114-4e67-957c-85f690e9ca08",
       Shopping: "a73c18c7-9c67-41c8-88a9-2ae513a2b43b",
     } as Record<string, string>,
     paiement: { nonPaye: "5b39ba88-3287-4e91-8bed-65b5166eb524", paye: "2cdd5e78-9b83-4160-aa35-c5b59c74931c" },

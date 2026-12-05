@@ -8,8 +8,8 @@ export const REQUEST_CATEGORIES = [
   "Nuits",
   "Séjours",
   "Transferts",
-  "Soins",
-  "Billetterie",
+  "Bien-être",
+  "Événements",
   "Shopping",
   "Sur mesure",
 ] as const;
@@ -22,11 +22,28 @@ export const CATEGORY_NOTES: Record<RequestCategory, string> = {
   Nuits: "Bars, clubs et soirées",
   "Séjours": "Hôtels, villas, yachts et escapades",
   Transferts: "Chauffeurs, jets et trajets privés",
-  Soins: "Spa, soins et sport à domicile",
-  Billetterie: "Concerts, matchs et spectacles",
+  "Bien-être": "Spa, soins et sport à domicile",
+  "Événements": "Concerts, matchs, spectacles et expositions",
   Shopping: "Mode, cadeaux et achats privés",
   "Sur mesure": "Intendance, démarches et le reste",
 };
+
+/**
+ * Anciennes valeurs (catégories de demande avant le 6 décembre, catégories d'offres avant l'unification) :
+ * relues sous leur nom actuel tant que la migration 0042 n'a pas réécrit les données.
+ */
+const LEGACY: Record<string, RequestCategory> = {
+  Soins: "Bien-être",
+  Billetterie: "Événements",
+  Restaurant: "Tables",
+  Voyage: "Séjours",
+  Culture: "Événements",
+};
+
+/** Nom actuel d'une catégorie, quelle que soit la valeur enregistrée. */
+export function currentCategory(value: string): string {
+  return LEGACY[value] ?? value;
+}
 
 export function isRequestCategory(value: unknown): value is RequestCategory {
   return typeof value === "string" && (REQUEST_CATEGORIES as readonly string[]).includes(value);

@@ -33,13 +33,13 @@ const cats = [
   { name: "Tables", note: CATEGORY_NOTES["Tables"], image: entree.url, imageKey: "entree-de-nuit" },
   { name: "Séjours", note: CATEGORY_NOTES["Séjours"], image: village.url, imageKey: "village-cotier" },
   { name: "Transferts", note: CATEGORY_NOTES["Transferts"], image: vendome.url, imageKey: "place-vendome" },
-  { name: "Soins", note: CATEGORY_NOTES["Soins"], image: bassin.url, imageKey: "bassin" },
+  { name: "Bien-être", note: CATEGORY_NOTES["Bien-être"], image: bassin.url, imageKey: "bassin" },
 ] as const;
 
 /** Catégories sans photo (5 décembre) : présentées en tuiles typographiques. */
 const moreCats = [
   { name: "Nuits", note: CATEGORY_NOTES["Nuits"], imageKey: "nuits" },
-  { name: "Billetterie", note: CATEGORY_NOTES["Billetterie"], imageKey: "billetterie" },
+  { name: "Événements", note: CATEGORY_NOTES["Événements"], imageKey: "evenements" },
   { name: "Shopping", note: CATEGORY_NOTES["Shopping"], imageKey: "shopping" },
 ] as const;
 

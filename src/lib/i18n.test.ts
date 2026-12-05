@@ -29,7 +29,6 @@ for (const file of files(join(process.cwd(), "src"))) {
 const dynamicKeys = [
   "Nouvelle", "En cours", "Confirmée", "Terminée", "Annulée",
   ...REQUEST_CATEGORIES, ...Object.values(CATEGORY_NOTES),
-  "Restaurant", "Bien-être", "Culture", "Voyage",
   "Toutes", "Abonnement", "Prestations", "Payée", "En attente", "Échouée", "Remboursée", "Remboursée en partie", "Contestée",
   "Invitation envoyée", "Contacté", "Membre",
   "Accueil", "Demandes", "Offres", "Adresses", "Membership", "Historique",

@@ -879,7 +879,8 @@ async function rejoinTeam(admin: any, email: string, fullName: string, role: Tea
 }
 
 // ---------- Offres (administrateurs) ----------
-export const OFFER_CATEGORIES = ["Restaurant", "Bien-être", "Culture", "Voyage"] as const;
+/** 6 décembre : les offres utilisent les mêmes catégories que les adresses et les demandes. */
+export const OFFER_CATEGORIES = REQUEST_CATEGORIES;
 const offerSchema = z.object({
   title: z.string().trim().min(1).max(120),
   partner: z.string().trim().min(1).max(120),

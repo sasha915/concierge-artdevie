@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { currentCategory } from "@/lib/request-categories";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/admin/offres")({
   component: Page,
 });
 
-const empty: OfferInput = { title: "", partner: "", category: "Restaurant", place: "", promo: "", validity: "", image_url: null };
+const empty: OfferInput = { title: "", partner: "", category: "Tables", place: "", promo: "", validity: "", image_url: null };
 
 function Page() {
   const qc = useQueryClient();
@@ -65,13 +66,13 @@ function Page() {
         {offers.map((o) => {
           const src = o.preview_url ?? imageFor(o.image_key);
           return <li key={o.id} className={`team-panel flex min-w-0 flex-col overflow-hidden rounded-[24px] ${o.published ? "" : "opacity-70"}`}>
-            <div className="relative h-44 bg-primary-deep">{src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center font-display text-2xl italic text-primary-foreground">{o.category}</span>}
+            <div className="relative h-44 bg-primary-deep">{src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center font-display text-2xl italic text-primary-foreground">{currentCategory(o.category)}</span>}
               <span className={`absolute left-3 top-3 rounded-full px-3 py-1 text-[11px] font-medium ${o.published ? "bg-primary text-primary-foreground" : "border border-dashed border-foreground/40 bg-background/80 text-foreground"}`}>{o.published ? "Publiée" : "Retirée"}</span></div>
             <div className="flex flex-1 flex-col p-5">
               <p className="eyebrow team-mention">{o.promo}</p>
               <h2 className="mt-2 text-[20px] text-primary">{o.title}</h2>
               <p className="mt-1 text-[13px] text-muted-foreground">{o.partner} · {o.place}</p>
-              <p className="mt-1 text-[13px] text-muted-foreground">{o.category} · {o.validity}</p>
+              <p className="mt-1 text-[13px] text-muted-foreground">{currentCategory(o.category)} · {o.validity}</p>
               <div className="mt-auto flex flex-wrap gap-2 pt-4">
                 <Button type="button" variant="outline" size="sm" onClick={() => { setEditing(o); setNotice(null); document.getElementById("offre-form")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Modifier</Button>
                 <Button type="button" variant="outline" size="sm" disabled={busy === o.id} onClick={() => toggle(o)}>{o.published ? "Retirer" : "Republier"}</Button>
@@ -94,7 +95,7 @@ function OfferForm({ offer, onDone, onCancel }: { offer: AdminOffer | null; onDo
   const create = useServerFn(createOffer);
   const update = useServerFn(updateOffer);
   const upload = useServerFn(uploadOfferImage);
-  const [form, setForm] = useState<OfferInput>(offer ? { title: offer.title, partner: offer.partner, category: offer.category, place: offer.place, promo: offer.promo, validity: offer.validity, image_url: offer.image_url } : empty);
+  const [form, setForm] = useState<OfferInput>(offer ? { title: offer.title, partner: offer.partner, category: currentCategory(offer.category) as OfferInput["category"], place: offer.place, promo: offer.promo, validity: offer.validity, image_url: offer.image_url } : empty);
   const [preview, setPreview] = useState<string | undefined>(offer ? offer.preview_url ?? imageFor(offer.image_key) : undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

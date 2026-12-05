@@ -3,9 +3,10 @@ export const REQUEST_IMAGE: Record<string, string> = {
   Tables: "entree-de-nuit",
   "Séjours": "village-cotier",
   Transferts: "place-vendome",
+  "Bien-être": "bassin",
   Soins: "bassin",
   Nuits: "nuits",
-  Billetterie: "billetterie",
+  "Événements": "evenements",
   Shopping: "shopping",
   "Sur mesure": "sur-mesure",
 };

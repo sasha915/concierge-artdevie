@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { currentCategory } from "@/lib/request-categories";
 import { useQuery } from "@tanstack/react-query";
 import { unreadRequestNotificationsQuery } from "@/lib/adv-queries";
 import { MapPin } from "lucide-react";
@@ -206,7 +207,7 @@ export function Photo({
         />
       ) : (
         <>
-          {category && ["Sur mesure", "Nuits", "Billetterie", "Shopping"].includes(category) && (
+          {category && ["Sur mesure", "Nuits", "Événements", "Shopping"].includes(currentCategory(category)) && (
             <img
               src={logoBeige}
               alt=""
@@ -263,11 +264,10 @@ export function OfferCard({ offer, compact = false }: { offer: Offer; compact?: 
   );
 }
 
-const OFFER_TO_REQUEST: Record<string, string> = { Restaurant: "Tables", "Bien-être": "Soins", Voyage: "Séjours", Culture: "Sur mesure" };
 
 export function EditorialOfferCard({ offer, variant }: { offer: Offer; variant: "hero" | "tile" | "feature" }) {
   // La demande reprend l'offre et la catégorie de prestation correspondante.
-  const search = { offer: offer.title, category: OFFER_TO_REQUEST[offer.category] ?? "Sur mesure", partner: `${offer.partner} · ${offer.place}` };
+  const search = { offer: offer.title, category: currentCategory(offer.category), partner: `${offer.partner} · ${offer.place}` };
   if (variant === "feature")
     return (
       <Link

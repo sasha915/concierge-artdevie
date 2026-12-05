@@ -26,9 +26,9 @@ const CATS = [
   { name: "Tables", imageKey: "entree-de-nuit" },
   { name: "Séjours", imageKey: "village-cotier" },
   { name: "Transferts", imageKey: "place-vendome" },
-  { name: "Soins", imageKey: "bassin" },
+  { name: "Bien-être", imageKey: "bassin" },
   { name: "Nuits", imageKey: "nuits" },
-  { name: "Billetterie", imageKey: "billetterie" },
+  { name: "Événements", imageKey: "evenements" },
   { name: "Shopping", imageKey: "shopping" },
   { name: "Sur mesure", imageKey: "sur-mesure" },
 ] as const;
