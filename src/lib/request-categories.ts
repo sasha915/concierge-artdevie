@@ -25,7 +25,7 @@ export const CATEGORY_NOTES: Record<RequestCategory, string> = {
   "Bien-être": "Spa, soins et sport à domicile",
   "Événements": "Concerts, matchs, spectacles et expositions",
   Shopping: "Mode, cadeaux et achats privés",
-  "Sur mesure": "Intendance, démarches et le reste",
+  "Sur mesure": "Intendance, sécurité, démarches et le reste",
 };
 
 /**

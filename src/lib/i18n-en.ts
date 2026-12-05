@@ -236,7 +236,7 @@ export const EN: Record<string, string> = {
   "Bars, clubs et soirées": "Bars, clubs and evenings out",
   "Concerts, matchs, spectacles et expositions": "Concerts, matches, shows and exhibitions",
   "Mode, cadeaux et achats privés": "Fashion, gifts and private shopping",
-  "Intendance, démarches et le reste": "Household, formalities and the rest",
+  "Intendance, sécurité, démarches et le reste": "Household, security, formalities and the rest",
   "Sur|mesure": "|Bespoke",
   "Votre|demande.": "Your|request.",
   "Indiquez l’essentiel ; votre conciergerie reviendra vers vous pour le reste.": "Give us the essentials; your concierge service will come back to you for the rest.",
