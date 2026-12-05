@@ -32,7 +32,7 @@ const dynamicKeys = [
   "Restaurant", "Bien-être", "Culture", "Voyage",
   "Toutes", "Abonnement", "Prestations", "Payée", "En attente", "Échouée", "Remboursée", "Remboursée en partie", "Contestée",
   "Invitation envoyée", "Contacté", "Membre",
-  "Accueil", "Demandes", "Offres", "Membership", "Historique",
+  "Accueil", "Demandes", "Offres", "Adresses", "Membership", "Historique",
   "Bonjour", "Bonsoir", "Bienvenue", "Bon retour", "Heureux de vous revoir", "Ravi de vous retrouver",
   "Mes |demandes.", "Historique des |demandes.", "Les |offres.",
   "Suivez l’avancement de chaque demande en temps réel.", "Retrouvez les demandes que nous avons accompagnées.", "Des offres négociées pour vous par notre maison.",

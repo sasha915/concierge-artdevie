@@ -4,16 +4,16 @@ import { Photo } from "./cards";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/** Offres / Adresses : deux onglets sous la même entrée « Offres » du menu (5 décembre). */
+/** Adresses / Offres : deux onglets sous la même entrée « Adresses » du menu, les adresses en premier (5 décembre). */
 export function OffersTabs({ active, className }: { active: "offres" | "adresses"; className?: string }) {
   const pill = "inline-flex h-10 items-center rounded-full px-4 text-[14px] font-medium transition-colors";
   return (
     <nav aria-label={t("Offres et adresses")} className={cn("flex gap-2", className)}>
-      <Link to="/offres" aria-current={active === "offres" ? "page" : undefined} className={cn(pill, active === "offres" ? "bg-foreground text-primary-deep" : "border border-foreground/30 text-foreground hover:bg-foreground/10")}>
-        {t("Offres privées")}
-      </Link>
       <Link to="/adresses" aria-current={active === "adresses" ? "page" : undefined} className={cn(pill, active === "adresses" ? "bg-foreground text-primary-deep" : "border border-foreground/30 text-foreground hover:bg-foreground/10")}>
         {t("Nos adresses")}
+      </Link>
+      <Link to="/offres" aria-current={active === "offres" ? "page" : undefined} className={cn(pill, active === "offres" ? "bg-foreground text-primary-deep" : "border border-foreground/30 text-foreground hover:bg-foreground/10")}>
+        {t("Offres privées")}
       </Link>
     </nav>
   );

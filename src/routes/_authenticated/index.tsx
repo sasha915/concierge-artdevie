@@ -12,11 +12,11 @@ import {
   formatShortDate,
   formatTime,
   imageFor,
-  offerImage,
-  type Offer,
+  type Address,
   type Profile,
   type RequestItem, requestPhoto } from "@/data/art-de-vie";
-import { hotlineQuery, offersQuery, profileQuery, requestsQuery } from "@/lib/adv-queries";
+import { addressesQuery, hotlineQuery, profileQuery, requestsQuery } from "@/lib/adv-queries";
+import { cityFromTimezone, sortForMember } from "@/lib/carnet-rules";
 import { WELCOME_LATER_KEY } from "@/components/art-de-vie/welcome";
 import vendome from "@/assets/v3/place-vendome.jpg.asset.json";
 import { locale, t, tPair } from "@/lib/i18n";
@@ -106,27 +106,28 @@ function MiniMember({ profile }: { profile: Profile | null | undefined }) {
 
 const tile = "flex min-h-[156px] min-w-0 flex-col justify-between gap-3 rounded-[24px] p-[14px] pl-[18px] transition-transform active:scale-[0.98] md:min-h-[176px] md:p-5 lg:min-h-[216px] lg:rounded-[28px] lg:p-6";
 
-/** Offre en vedette : carte photo (mobile, carrousel). */
-function HomeOffer({ offer }: { offer: Offer }) {
+/** Adresse recommandée : carte photo (mobile, carrousel). */
+function HomeAddress({ address }: { address: Address }) {
   return (
     <Link
-      to="/offres"
+      to="/adresses/$addressId"
+      params={{ addressId: address.id }}
       className="relative flex h-[300px] w-[236px] shrink-0 flex-col md:w-auto justify-between overflow-hidden rounded-[24px] bg-panel p-3 pb-[18px] text-foreground transition-transform active:scale-[0.98]"
     >
-      <Photo src={offerImage(offer)} alt={offer.title} category={offer.category} className="absolute inset-0 h-full" />
+      <Photo src={address.photo_url ?? undefined} alt={address.name} category={address.category} className="absolute inset-0 h-full" />
       <span className="relative flex">
-        <span className="dark-glass inline-flex h-[30px] items-center rounded-full px-3 text-[11px] font-semibold uppercase tracking-[0.13em]">{t(offer.category)}</span>
+        <span className="dark-glass inline-flex h-[30px] items-center rounded-full px-3 text-[11px] font-semibold uppercase tracking-[0.13em]">{t(address.category)}</span>
       </span>
       <span className="relative block px-1.5">
-        <span className="block text-[24px] leading-[1.1] tracking-[-0.035em]">{offer.title}</span>
-        <span className="mt-1.5 block text-[13px] text-muted-foreground">{offer.partner}</span>
+        <span className="block text-[24px] leading-[1.1] tracking-[-0.035em]">{address.name}</span>
+        {address.city && <span className="mt-1.5 block text-[13px] text-muted-foreground">{address.city}</span>}
       </span>
     </Link>
   );
 }
 
 /** Rang de liste (ordinateur) : vignette, surtitre, titre, mention, pastille, flèche. */
-function Row({ to, params, image, category, title, meta, badge }: { to: "/demandes/$requestId" | "/offres"; params?: { requestId: string }; image: string | undefined; category: string; title: string; meta: string; badge?: React.ReactNode }) {
+function Row({ to, params, image, category, title, meta, badge }: { to: "/demandes/$requestId" | "/adresses/$addressId"; params?: { requestId: string } | { addressId: string }; image: string | undefined; category: string; title: string; meta: string; badge?: React.ReactNode }) {
   return (
     <Link to={to} params={params as never} className="grid grid-cols-[84px_minmax(0,1fr)_auto] items-center gap-5 border-b border-foreground/16 py-4 last:border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <Photo src={image} alt={title} category={category} className="h-[96px] rounded-[16px]" />
@@ -149,11 +150,13 @@ function Home() {
 
 function MemberHome() {
   const heroTitle = tPair("Votre conciergerie, à votre", "rythme.");
-  const offersTitle = tPair("Offres en", "vedette.");
+  const addressesTitle = tPair("Nos", "adresses.");
   const latestTitle = tPair("Vos dernières", "demandes.");
   const { data: requests = [], isPending: requestsPending } = useQuery(requestsQuery);
-  const { data: offers = [], isPending: offersPending } = useQuery(offersQuery);
+  const { data: allAddresses = [], isPending: addressesPending } = useQuery(addressesQuery);
   const { data: profile } = useQuery(profileQuery);
+  // Adresses de la ville du membre en tête.
+  const addresses = sortForMember(allAddresses, cityFromTimezone(profile?.timezone));
   const [greeting, setGreeting] = useState("Bonjour");
   const [today, setToday] = useState("");
   // Salutation et date du jour dans la ville du membre.
@@ -232,11 +235,11 @@ function MemberHome() {
               <span className="mt-1.5 block text-[14px] text-muted-foreground lg:text-[16px]">{t("demandes actives")}</span>
             </span>
           </Link>
-          <Link to="/offres" className={`${tile} border border-foreground/16 bg-glass text-foreground`}>
+          <Link to="/adresses" className={`${tile} border border-foreground/16 bg-glass text-foreground`}>
             <span className="flex justify-end"><Ring /></span>
             <span>
-              {offersPending ? <Skeleton className="h-[60px] w-14 bg-foreground/10" /> : <Counter value={offers.length} />}
-              <span className="mt-1.5 block text-[14px] text-muted-foreground lg:text-[16px]">{t("offres en vedette")}</span>
+              {addressesPending ? <Skeleton className="h-[60px] w-14 bg-foreground/10" /> : <Counter value={allAddresses.length} />}
+              <span className="mt-1.5 block text-[14px] text-muted-foreground lg:text-[16px]">{t("adresses recommandées")}</span>
             </span>
           </Link>
           <Link to="/membership" className={`${tile} border border-foreground/16 bg-glass text-foreground lg:border-0 lg:bg-panel`}>
@@ -282,25 +285,25 @@ function MemberHome() {
           )}
         </section>
 
-        {/* Mobile : offres en carrousel */}
+        {/* Mobile : nos adresses en carrousel (5 décembre : les adresses passent avant les offres) */}
         <section className="mt-6 min-w-0 md:order-last md:mt-4 lg:hidden">
           <div className="flex items-end justify-between gap-3 px-2 pb-4">
-            <Title as="h2" italic={offersTitle[1]} className="text-[34px] leading-[1.04] text-primary md:text-[44px]">
-              {offersTitle[0]}{" "}
+            <Title as="h2" italic={addressesTitle[1]} className="text-[34px] leading-[1.04] text-primary md:text-[44px]">
+              {addressesTitle[0]}{" "}
             </Title>
-            <Link to="/offres" aria-label={t("Toutes les offres")} className="rounded-full">
+            <Link to="/adresses" aria-label={t("Toutes nos adresses")} className="rounded-full">
               <Ring diagonal={false} className="size-11" />
             </Link>
           </div>
           <div className="no-scrollbar -mx-3 flex gap-3 overflow-x-auto px-3 pb-1 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:[&>*:nth-child(n+4)]:hidden">
-            {offersPending
+            {addressesPending
               ? [0, 1].map((i) => <Skeleton key={i} className="h-[300px] w-[236px] shrink-0 rounded-[24px] bg-panel" />)
-              : offers.map((o) => <HomeOffer key={o.id} offer={o} />)}
+              : addresses.slice(0, 6).map((a) => <HomeAddress key={a.id} address={a} />)}
           </div>
-          {!offersPending && offers.length === 0 && <EmptyState>{t("Aucune offre pour le moment.")}</EmptyState>}
+          {!addressesPending && addresses.length === 0 && <EmptyState>{t("Aucune adresse pour le moment.")}</EmptyState>}
         </section>
 
-        {/* Ordinateur : dernières demandes et offres en vedette */}
+        {/* Ordinateur : dernières demandes et nos adresses */}
         <section className="hidden md:block md:rounded-[28px] md:bg-panel md:p-6 lg:col-span-7 lg:p-7">
           <p className="eyebrow text-muted-foreground">{t("Demandes récentes")}</p>
           <div className="mt-4 flex items-end justify-between gap-4">
@@ -316,17 +319,17 @@ function MemberHome() {
           </div>
         </section>
         <section className="hidden lg:col-span-5 lg:block lg:rounded-[28px] lg:border lg:border-foreground/16 lg:bg-glass lg:p-7">
-          <p className="eyebrow text-muted-foreground">{t("Offres")}</p>
+          <p className="eyebrow text-muted-foreground">{t("Carnet")}</p>
           <div className="mt-4 flex items-end justify-between gap-4">
-            <Title as="h2" italic={offersTitle[1]} className="whitespace-nowrap text-[clamp(34px,3.2vw,52px)]">{offersTitle[0]}{" "}</Title>
-            <Link to="/offres" className="shrink-0 text-[14px] underline underline-offset-4">{t("Toutes les offres")}</Link>
+            <Title as="h2" italic={addressesTitle[1]} className="whitespace-nowrap text-[clamp(34px,3.2vw,52px)]">{addressesTitle[0]}{" "}</Title>
+            <Link to="/adresses" className="shrink-0 text-[14px] underline underline-offset-4">{t("Toutes nos adresses")}</Link>
           </div>
           <div className="mt-4">
-            {offersPending ? <Skeleton className="h-60 bg-foreground/10" />
-              : offers.length ? offers.slice(0, 3).map((offer) => (
-                  <Row key={offer.id} to="/offres" image={offerImage(offer)} category={offer.category} title={offer.title} meta={offer.partner} />
+            {addressesPending ? <Skeleton className="h-60 bg-foreground/10" />
+              : addresses.length ? addresses.slice(0, 3).map((a) => (
+                  <Row key={a.id} to="/adresses/$addressId" params={{ addressId: a.id }} image={a.photo_url ?? undefined} category={a.category} title={a.name} meta={a.city ?? ""} />
                 ))
-              : <EmptyState>{t("Aucune offre pour le moment.")}</EmptyState>}
+              : <EmptyState>{t("Aucune adresse pour le moment.")}</EmptyState>}
           </div>
         </section>
       </div>

@@ -636,6 +636,11 @@ export const EN: Record<string, string> = {
   "Mentions légales": "Legal notice",
   "Confidentialité": "Privacy",
   // ---- Carnet d'adresses (5 décembre) ----
+  "Adresses": "Addresses",
+  "Nos|adresses.": "Our|addresses.",
+  "adresses recommandées": "recommended addresses",
+  "Toutes nos adresses": "All our addresses",
+  "Aucune adresse pour le moment.": "No addresses yet.",
   "Nos adresses — Art de Vie": "Our addresses — Art de Vie",
   "Les adresses que votre conciergerie recommande à ses membres.": "The addresses your concierge recommends to members.",
   "Carnet": "Address book",
