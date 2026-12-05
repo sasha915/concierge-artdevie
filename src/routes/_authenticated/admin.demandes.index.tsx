@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChipCount, chipClass } from "@/components/art-de-vie/chip";
+import { ChipCount, chipClass, segmentClass, segmentGroupClass } from "@/components/art-de-vie/chip";
 import { REQUEST_CATEGORIES, currentCategory } from "@/lib/request-categories";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -57,8 +57,8 @@ function Page() {
     <div className="flex flex-wrap items-end justify-between gap-4">
       <Title italic="demandes." className="mt-3 text-primary lg:text-[clamp(52px,6vw,88px)]">Les </Title>
       <div className="flex flex-wrap items-center gap-2">
-      <div role="group" aria-label="Affichage" className="team-glass inline-flex gap-1 rounded-full p-1">
-        {(["colonnes", "liste"] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`h-9 rounded-full px-4 text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${view === v ? "bg-primary text-primary-foreground" : "hover:bg-primary/10"}`}>{v === "colonnes" ? "Colonnes" : "Liste"}</button>)}
+      <div role="group" aria-label="Affichage" className={segmentGroupClass}>
+        {(["colonnes", "liste"] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={segmentClass(view === v)}>{v === "colonnes" ? "Colonnes" : "Liste"}</button>)}
       </div>
       <Link to="/admin/demandes/nouvelle" className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-[14px] font-medium text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Plus className="size-4" />Nouvelle demande</Link>
       </div>

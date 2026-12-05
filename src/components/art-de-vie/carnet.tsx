@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ChipCount, chipClass } from "./chip";
+import { ChipCount, chipClass, segmentClass, segmentGroupClass } from "./chip";
 import { ChevronDown, MapPin } from "lucide-react";
 import type { Address } from "@/data/art-de-vie";
 import { Photo } from "./cards";
@@ -9,13 +9,12 @@ import { cn } from "@/lib/utils";
 /** Adresses / Offres : deux onglets sous la même entrée « Adresses » du menu, les adresses en premier (5 décembre).
  *  Présentés en sélecteur segmenté pour ne pas se confondre avec les filtres. */
 export function OffersTabs({ active, className }: { active: "offres" | "adresses"; className?: string }) {
-  const seg = "inline-flex h-10 flex-1 items-center justify-center rounded-full px-4 text-[14px] font-medium transition-colors md:flex-none md:px-6";
   return (
-    <nav aria-label={t("Offres et adresses")} className={cn("flex w-full rounded-full border border-foreground/20 bg-foreground/6 p-1 md:inline-flex md:w-auto", className)}>
-      <Link to="/adresses" aria-current={active === "adresses" ? "page" : undefined} className={cn(seg, active === "adresses" ? "bg-foreground text-primary-deep shadow-sm" : "text-foreground/80 hover:text-foreground")}>
+    <nav aria-label={t("Offres et adresses")} className={cn(segmentGroupClass, "flex w-full md:inline-flex md:w-auto", className)}>
+      <Link to="/adresses" aria-current={active === "adresses" ? "page" : undefined} className={segmentClass(active === "adresses", "flex-1 md:flex-none md:px-6")}>
         {t("Nos adresses")}
       </Link>
-      <Link to="/offres" aria-current={active === "offres" ? "page" : undefined} className={cn(seg, active === "offres" ? "bg-foreground text-primary-deep shadow-sm" : "text-foreground/80 hover:text-foreground")}>
+      <Link to="/offres" aria-current={active === "offres" ? "page" : undefined} className={segmentClass(active === "offres", "flex-1 md:flex-none md:px-6")}>
         {t("Offres privées")}
       </Link>
     </nav>

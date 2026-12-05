@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { chipClass } from "@/components/art-de-vie/chip";
+import { chipClass, segmentClass, segmentGroupClass } from "@/components/art-de-vie/chip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
@@ -173,12 +173,12 @@ function Page() {
         <section className="team-panel min-w-0 rounded-[28px] p-6">
           <h2 className="eyebrow team-mention">Statut</h2>
           {/* Maquette V4 : sélecteur segmenté ; l'annulation reste un bouton distinct. */}
-          <div role="group" aria-label="Statut de la demande" className="team-glass mt-4 flex flex-wrap gap-1 rounded-[28px] p-1 sm:rounded-full">
+          <div role="group" aria-label="Statut de la demande" className={`${segmentGroupClass} mt-4 flex w-full flex-wrap rounded-[28px] sm:rounded-full`}>
             {STATUSES.filter((s) => s !== "Annulée").map((s) => {
               const active = s === r.status;
               const allowed = canTransition(r.status, s);
               return <button key={s} type="button" disabled={busy || !allowed} title={allowed ? undefined : `Passage impossible depuis « ${r.status} »`} aria-pressed={active} onClick={() => changeStatus(s)}
-                className={`h-11 flex-1 whitespace-nowrap rounded-full px-3 text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${active ? "bg-primary text-primary-foreground disabled:opacity-100" : "hover:bg-primary/10"}`}>
+                className={segmentClass(active, "flex-1 whitespace-nowrap px-3")}>
                 {s}
               </button>;
             })}

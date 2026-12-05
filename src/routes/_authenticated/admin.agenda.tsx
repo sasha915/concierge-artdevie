@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { segmentClass, segmentGroupClass } from "@/components/art-de-vie/chip";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -36,13 +37,12 @@ function label(iso: string, opts: Intl.DateTimeFormatOptions): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-const pill = "inline-flex h-11 items-center rounded-full px-4 text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function Toggle<T extends string>({ value, options, onChange, name }: { value: T; options: Array<{ value: T; label: string }>; onChange: (v: T) => void; name: string }) {
   return (
-    <div role="group" aria-label={name} className="team-glass inline-flex flex-wrap gap-1 rounded-full p-1">
+    <div role="group" aria-label={name} className={`${segmentGroupClass} flex-wrap`}>
       {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={`${pill} ${value === o.value ? "bg-primary font-medium text-primary-foreground" : "hover:bg-primary/10"}`}>
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={segmentClass(value === o.value)}>
           {o.label}
         </button>
       ))}

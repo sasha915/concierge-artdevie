@@ -20,3 +20,15 @@ export function ChipCount({ on, value }: { on: boolean; value: number }) {
     </span>
   );
 }
+
+/** Sélecteur segmenté (6 décembre) : conteneur commun aux onglets Adresses / Offres et aux bascules de l'équipe. */
+export const segmentGroupClass = "inline-flex gap-1 rounded-full border border-foreground/20 bg-foreground/6 p-1";
+
+/** Segment d'un sélecteur : l'actif en clair, les autres en texte. */
+export function segmentClass(on: boolean, extra?: string): string {
+  return cn(
+    "inline-flex h-10 items-center justify-center rounded-full px-4 text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40",
+    on ? "bg-foreground text-primary-deep shadow-sm disabled:opacity-100" : "text-foreground/80 hover:text-foreground",
+    extra,
+  );
+}
