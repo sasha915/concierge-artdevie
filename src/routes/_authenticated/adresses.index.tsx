@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppShell, ListHeader } from "@/components/art-de-vie/app-shell";
-import { EmptyState, ErrorState, Filters } from "@/components/art-de-vie/cards";
-import { AddressCard, OffersTabs } from "@/components/art-de-vie/carnet";
+import { EmptyState, ErrorState } from "@/components/art-de-vie/cards";
+import { AddressCard, AddressFilters, OffersTabs } from "@/components/art-de-vie/carnet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressesQuery, profileQuery } from "@/lib/adv-queries";
 import { cityFromTimezone, sortForMember } from "@/lib/carnet-rules";
@@ -29,12 +29,24 @@ function Page() {
   const [city, setCity] = useState(ALL);
 
   const memberCity = cityFromTimezone(profile?.timezone);
-  const categories = useMemo(() => [ALL, ...REQUEST_CATEGORIES.filter((c) => addresses.some((a) => a.category === c))], [addresses]);
+  // Nombre d'adresses par catégorie, dans la ville choisie.
+  const inCity = useMemo(() => addresses.filter((a) => city === ALL || a.city === city), [addresses, city]);
+  const categories = useMemo(
+    () => [
+      { value: ALL, count: inCity.length },
+      ...REQUEST_CATEGORIES.map((c) => ({ value: c as string, count: inCity.filter((a) => a.category === c).length })).filter((c) => c.count > 0),
+    ],
+    [inCity],
+  );
   const cities = useMemo(() => {
     const names = [...new Set(addresses.map((a) => a.city).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, "fr"));
     const ordered = memberCity && names.includes(memberCity) ? [memberCity, ...names.filter((n) => n !== memberCity)] : names;
     return [ALL, ...ordered];
   }, [addresses, memberCity]);
+  // Une catégorie absente de la ville choisie n'a plus de pastille : on revient à « Toutes ».
+  useEffect(() => {
+    if (!categories.some((c) => c.value === category)) setCategory(ALL);
+  }, [categories, category]);
   const list = sortForMember(
     addresses.filter((a) => (category === ALL || a.category === category) && (city === ALL || a.city === city)),
     memberCity,
@@ -48,13 +60,17 @@ function Page() {
       italic="adresses."
       introduction="Les adresses que nous recommandons à nos membres. Nous réservons pour vous."
     >
-      <OffersTabs active="adresses" className="mb-4" />
-      <Filters values={categories} active={category} onChange={setCategory} dark desktop={desktop} />
-      {cities.length > 2 && (
-        <div className="mt-2">
-          <Filters values={cities} active={city} onChange={setCity} dark desktop={desktop} />
-        </div>
-      )}
+      <OffersTabs active="adresses" className="mb-5" />
+      <AddressFilters
+        categories={categories}
+        category={category}
+        onCategory={setCategory}
+        cities={cities}
+        city={city}
+        onCity={setCity}
+        total={list.length}
+        all={ALL}
+      />
     </ListHeader>
   );
 

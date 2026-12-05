@@ -637,6 +637,10 @@ export const EN: Record<string, string> = {
   "Confidentialité": "Privacy",
   // ---- Carnet d'adresses (5 décembre) ----
   "Adresses": "Addresses",
+  "Toutes les villes": "All cities",
+  "{n} adresses": "{n} addresses",
+  "{n} adresse": "{n} address",
+  "Effacer les filtres": "Clear filters",
   "L’offre du moment": "Offer of the moment",
   "Nos|adresses.": "Our|addresses.",
   "adresses recommandées": "recommended addresses",
