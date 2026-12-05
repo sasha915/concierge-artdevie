@@ -288,6 +288,13 @@
       "when": 1793332800000,
       "tag": "0040_carnet_adresses",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796510637754,
+      "tag": "0041_restrict_offer_image_reads",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,70 @@ export type Database = {
   }
   public: {
     Tables: {
+      addresses: {
+        Row: {
+          address: string | null
+          category: string
+          city: string | null
+          clickup_task_id: string
+          created_at: string
+          id: string
+          latitude: number | null
+          longitude: number | null
+          name: string
+          occasions: string[]
+          photo_path: string | null
+          photo_source: string | null
+          presentation_en: string | null
+          presentation_fr: string | null
+          price_range: string | null
+          specialties: string[]
+          synced_at: string
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          category: string
+          city?: string | null
+          clickup_task_id: string
+          created_at?: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          occasions?: string[]
+          photo_path?: string | null
+          photo_source?: string | null
+          presentation_en?: string | null
+          presentation_fr?: string | null
+          price_range?: string | null
+          specialties?: string[]
+          synced_at?: string
+          website?: string | null
+        }
+        Update: {
+          address?: string | null
+          category?: string
+          city?: string | null
+          clickup_task_id?: string
+          created_at?: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          occasions?: string[]
+          photo_path?: string | null
+          photo_source?: string | null
+          presentation_en?: string | null
+          presentation_fr?: string | null
+          price_range?: string | null
+          specialties?: string[]
+          synced_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
       admin_gate_attempts: {
         Row: {
           created_at: string
@@ -33,6 +97,34 @@ export type Database = {
           id?: never
           succeeded?: boolean
           user_id?: string
+        }
+        Relationships: []
+      }
+      carnet_sync_runs: {
+        Row: {
+          error: string | null
+          finished_at: string | null
+          id: number
+          kept: number | null
+          removed: number | null
+          started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          error?: string | null
+          finished_at?: string | null
+          id?: never
+          kept?: number | null
+          removed?: number | null
+          started_at?: string
+        }
+        Update: {
+          error?: string | null
+          finished_at?: string | null
+          id?: never
+          kept?: number | null
+          removed?: number | null
+          started_at?: string
         }
         Relationships: []
       }
@@ -995,6 +1087,7 @@ export type Database = {
       }
       requests: {
         Row: {
+          address_id: string | null
           amount_cents: number | null
           category: string
           clickup_state: Json | null
@@ -1018,6 +1111,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          address_id?: string | null
           amount_cents?: number | null
           category?: string
           clickup_state?: Json | null
@@ -1040,6 +1134,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          address_id?: string | null
           amount_cents?: number | null
           category?: string
           clickup_state?: Json | null
@@ -1062,6 +1157,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "requests_address_id_fkey"
+            columns: ["address_id"]
+            isOneToOne: false
+            referencedRelation: "addresses"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "requests_delegate_record_fkey"
             columns: ["delegate_record"]
@@ -1149,6 +1251,7 @@ export type Database = {
       }
       is_member: { Args: { _user_id: string }; Returns: boolean }
       is_team: { Args: { _user_id: string }; Returns: boolean }
+      kick_carnet_sync: { Args: Record<PropertyKey, never>; Returns: undefined }
       kick_clickup_sync: {
         Args: Record<PropertyKey, never>
         Returns: undefined
