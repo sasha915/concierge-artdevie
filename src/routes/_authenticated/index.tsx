@@ -13,9 +13,10 @@ import {
   formatTime,
   imageFor,
   type Address,
+  type Offer,
   type Profile,
   type RequestItem, requestPhoto } from "@/data/art-de-vie";
-import { addressesQuery, hotlineQuery, profileQuery, requestsQuery } from "@/lib/adv-queries";
+import { addressesQuery, hotlineQuery, offersQuery, profileQuery, requestsQuery } from "@/lib/adv-queries";
 import { cityFromTimezone, sortForMember } from "@/lib/carnet-rules";
 import { WELCOME_LATER_KEY } from "@/components/art-de-vie/welcome";
 import vendome from "@/assets/v3/place-vendome.jpg.asset.json";
@@ -126,6 +127,23 @@ function HomeAddress({ address }: { address: Address }) {
   );
 }
 
+/** L'offre du moment (5 décembre) : une ligne sous les adresses, seulement quand une offre est publiée. */
+function OfferOfTheMoment({ offer }: { offer: Offer }) {
+  return (
+    <Link
+      to="/offres"
+      className="flex items-center justify-between gap-4 rounded-[20px] border border-foreground/16 bg-glass px-5 py-4 text-foreground transition-transform active:scale-[0.99]"
+    >
+      <span className="min-w-0">
+        <span className="eyebrow block text-[10px] text-muted-foreground">{t("L’offre du moment")}</span>
+        <span className="mt-1.5 block truncate text-[17px] leading-tight tracking-[-0.02em]">{offer.title}</span>
+        <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">{offer.partner}</span>
+      </span>
+      <Ring diagonal={false} className="size-10 shrink-0" />
+    </Link>
+  );
+}
+
 /** Rang de liste (ordinateur) : vignette, surtitre, titre, mention, pastille, flèche. */
 function Row({ to, params, image, category, title, meta, badge }: { to: "/demandes/$requestId" | "/adresses/$addressId"; params?: { requestId: string } | { addressId: string }; image: string | undefined; category: string; title: string; meta: string; badge?: React.ReactNode }) {
   return (
@@ -154,6 +172,8 @@ function MemberHome() {
   const latestTitle = tPair("Vos dernières", "demandes.");
   const { data: requests = [], isPending: requestsPending } = useQuery(requestsQuery);
   const { data: allAddresses = [], isPending: addressesPending } = useQuery(addressesQuery);
+  const { data: offers = [] } = useQuery(offersQuery);
+  const offerOfTheMoment = offers[0] ?? null;
   const { data: profile } = useQuery(profileQuery);
   // Adresses de la ville du membre en tête.
   const addresses = sortForMember(allAddresses, cityFromTimezone(profile?.timezone));
@@ -301,6 +321,7 @@ function MemberHome() {
               : addresses.slice(0, 6).map((a) => <HomeAddress key={a.id} address={a} />)}
           </div>
           {!addressesPending && addresses.length === 0 && <EmptyState>{t("Aucune adresse pour le moment.")}</EmptyState>}
+          {offerOfTheMoment && <div className="mt-3"><OfferOfTheMoment offer={offerOfTheMoment} /></div>}
         </section>
 
         {/* Ordinateur : dernières demandes et nos adresses */}
@@ -331,6 +352,7 @@ function MemberHome() {
                 ))
               : <EmptyState>{t("Aucune adresse pour le moment.")}</EmptyState>}
           </div>
+          {offerOfTheMoment && <div className="mt-4"><OfferOfTheMoment offer={offerOfTheMoment} /></div>}
         </section>
       </div>
     </AppShell>
