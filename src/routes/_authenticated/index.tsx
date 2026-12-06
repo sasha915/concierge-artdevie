@@ -390,7 +390,7 @@ function MemberHome() {
               <Link to="/experiences" className="shrink-0 text-[14px] underline underline-offset-4">{t("Toutes nos expériences")}</Link>
             </div>
             {experiences.length > 0
-              ? <div className="mt-5 grid grid-cols-3 gap-4">{experiences.slice(0, 3).map((e) => <ExperienceCard key={e.id} experience={e} />)}</div>
+              ? <div className="mt-5 grid grid-cols-3 gap-4">{experiences.slice(0, 3).map((e) => <div key={e.id} className="h-full"><ExperienceCard experience={e} /></div>)}</div>
               : <div className="mt-4">{experiencesPending ? <Skeleton className="h-60 bg-foreground/10" /> : <EmptyState>{t("Nos premières expériences arrivent bientôt.")}</EmptyState>}</div>}
         </section>
       </div>

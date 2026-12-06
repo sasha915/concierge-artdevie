@@ -180,14 +180,12 @@ export function AddressCard({ address, large = false }: { address: Address; larg
     <Link
       to="/adresses/$addressId"
       params={{ addressId: address.id }}
-      className="group block overflow-hidden rounded-[24px] bg-panel text-foreground transition-transform active:scale-[0.99] lg:rounded-[28px]"
+      className="group flex h-full flex-col overflow-hidden rounded-[24px] bg-panel text-foreground transition-transform active:scale-[0.99] lg:rounded-[28px]"
     >
-      <Photo
-        src={addressPhoto(address)}
-        alt={address.name}
-        category={address.category}
-        className={cn("w-full", large ? "h-[300px] md:h-[360px]" : "h-[200px] md:h-[240px]")}
-      />
+      {/* 6 décembre : la photo s'étire pour que les cartes d'une même rangée aient la même hauteur, sans vide. */}
+      <div className={cn("relative w-full flex-1", large ? "min-h-[300px] md:min-h-[360px]" : "min-h-[200px] md:min-h-[240px]")}>
+        <Photo src={addressPhoto(address)} alt={address.name} category={address.category} className="absolute inset-0 h-full w-full" />
+      </div>
       <div className="p-4 md:p-5">
         <p className="eyebrow text-muted-foreground">{detail}</p>
         <h2 className="v3-card-title mt-3 text-[26px] leading-[1.05] md:text-[30px]">{address.name}</h2>
@@ -207,14 +205,11 @@ export function ExperienceCard({ experience, large = false }: { experience: Expe
     <Link
       to="/experiences/$experienceId"
       params={{ experienceId: experience.id }}
-      className="group block overflow-hidden rounded-[24px] bg-panel text-foreground transition-transform active:scale-[0.99] lg:rounded-[28px]"
+      className="group flex h-full flex-col overflow-hidden rounded-[24px] bg-panel text-foreground transition-transform active:scale-[0.99] lg:rounded-[28px]"
     >
-      <Photo
-        src={experiencePhoto(experience)}
-        alt={experience.name}
-        category={experience.category}
-        className={cn("w-full", large ? "h-[300px] md:h-[360px]" : "h-[200px] md:h-[240px]")}
-      />
+      <div className={cn("relative w-full flex-1", large ? "min-h-[300px] md:min-h-[360px]" : "min-h-[200px] md:min-h-[240px]")}>
+        <Photo src={experiencePhoto(experience)} alt={experience.name} category={experience.category} className="absolute inset-0 h-full w-full" />
+      </div>
       <div className="p-4 md:p-5">
         <p className="eyebrow text-muted-foreground">{detail}</p>
         <h2 className="v3-card-title mt-3 text-[26px] leading-[1.05] md:text-[30px]">{experience.name}</h2>

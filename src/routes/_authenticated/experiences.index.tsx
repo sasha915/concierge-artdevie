@@ -88,7 +88,7 @@ function Page() {
       ) : (
         <div className="mt-3 grid gap-3 md:mt-6 md:grid-cols-2 md:gap-4 lg:grid-cols-3">
           {list.map((e, i) => (
-            <div key={e.id} className={i === 0 ? "md:col-span-2 lg:col-span-2" : undefined}>
+            <div key={e.id} className={i === 0 ? "h-full md:col-span-2 lg:col-span-2" : "h-full"}>
               <ExperienceCard experience={e} large={i === 0} />
             </div>
           ))}
