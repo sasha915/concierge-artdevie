@@ -49,7 +49,7 @@ export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
       { title: t("Accueil — Art de Vie") },
-      { name: "description", content: t("Votre conciergerie privée : vos demandes et nos offres.") },
+      { name: "description", content: t("Votre conciergerie privée : vos demandes et le carnet de la maison.") },
     ],
   }),
   component: Home,
@@ -314,13 +314,13 @@ function MemberHome() {
           )}
         </section>
 
-        {/* 6 décembre : les offres en cours, adresses et expériences confondues ; une ligne l'indique quand il n'y en a pas. */}
-        <div className="min-w-0 lg:col-span-12">
-          <OffersNow scope="toutes" className="mt-3 px-2 md:mt-2 md:px-0" />
+        {/* 6 décembre (option B) : les offres en cours, adresses et expériences confondues ; rien tant qu'il n'y en a pas. */}
+        <div className="min-w-0 empty:hidden lg:col-span-12">
+          <OffersNow scope="toutes" hideWhenEmpty className="mt-3 px-2 md:mt-2 md:px-0" />
         </div>
 
-        {/* Mobile : nos expériences en carrousel */}
-        <section className="mt-6 min-w-0 md:order-last md:mt-4 lg:hidden">
+        {/* Mobile : nos expériences en carrousel ; masqué tant qu'aucune expérience n'est publiée (option B, 6 décembre). */}
+        {(experiencesPending || experiences.length > 0) && <section className="mt-6 min-w-0 md:order-last md:mt-4 lg:hidden">
             <div className="flex items-end justify-between gap-3 px-2 pb-4">
               <Title as="h2" italic={experiencesTitle[1]} className="text-[34px] leading-[1.04] text-primary md:text-[44px]">
                 {experiencesTitle[0]}{" "}
@@ -334,8 +334,7 @@ function MemberHome() {
                 ? [0, 1].map((i) => <Skeleton key={i} className="h-[300px] w-[236px] shrink-0 rounded-[24px] bg-panel" />)
                 : experiences.slice(0, 6).map((e) => <HomeExperience key={e.id} experience={e} />)}
             </div>
-            {!experiencesPending && experiences.length === 0 && <EmptyState>{t("Nos premières expériences arrivent bientôt.")}</EmptyState>}
-        </section>
+        </section>}
 
         {/* Mobile : nos adresses en carrousel (5 décembre : les adresses passent avant les offres) */}
         <section className="mt-6 min-w-0 md:order-last md:mt-4 lg:hidden">
@@ -384,7 +383,7 @@ function MemberHome() {
               : <EmptyState>{t("Aucune adresse pour le moment.")}</EmptyState>}
           </div>
         </section>
-        <section className="hidden lg:col-span-12 lg:block lg:rounded-[28px] lg:bg-panel lg:p-7">
+        {(experiencesPending || experiences.length > 0) && <section className="hidden lg:col-span-12 lg:block lg:rounded-[28px] lg:bg-panel lg:p-7">
             <p className="eyebrow text-muted-foreground">{t("Carnet")}</p>
             <div className="mt-4 flex items-end justify-between gap-4">
               <Title as="h2" italic={experiencesTitle[1]} className="whitespace-nowrap text-[clamp(34px,3.2vw,52px)]">{experiencesTitle[0]}{" "}</Title>
@@ -392,8 +391,8 @@ function MemberHome() {
             </div>
             {experiences.length > 0
               ? <div className="mt-5 grid grid-cols-3 gap-4">{experiences.slice(0, 3).map((e) => <div key={e.id} className="h-full"><ExperienceCard experience={e} /></div>)}</div>
-              : <div className="mt-4">{experiencesPending ? <Skeleton className="h-60 bg-foreground/10" /> : <EmptyState>{t("Nos premières expériences arrivent bientôt.")}</EmptyState>}</div>}
-        </section>
+              : <div className="mt-4"><Skeleton className="h-60 bg-foreground/10" /></div>}
+        </section>}
       </div>
     </AppShell>
   );

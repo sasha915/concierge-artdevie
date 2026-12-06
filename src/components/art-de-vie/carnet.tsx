@@ -47,14 +47,20 @@ function OfferLink({ offer, className, children }: { offer: Offer; className?: s
  * « En ce moment » (6 décembre) : les offres en cours, en tête de « Nos adresses » et d'« Expériences ».
  * Sur les adresses : offres rattachées à une adresse ou à aucune fiche ; sur les expériences : offres rattachées à une expérience ;
  * à l'accueil (« toutes ») : toutes les offres en cours.
- * Toujours affichée : sans offre en cours, une ligne l'indique (décision de Sasha, 6 décembre).
+ * Sur « Nos adresses » et « Expériences », toujours affichée : sans offre en cours, une ligne l'indique (décision de Sasha, 6 décembre).
+ * À l'accueil (hideWhenEmpty, option B du 6 décembre) : le bloc n'apparaît qu'avec au moins une offre.
+ * Dès qu'il y a des offres, un lien « Voir toutes les offres » mène à /offres.
  */
-export function OffersNow({ scope, className }: { scope: "adresses" | "experiences" | "toutes"; className?: string }) {
-  const { data: offers = [] } = useQuery(offersQuery);
+export function OffersNow({ scope, className, hideWhenEmpty = false }: { scope: "adresses" | "experiences" | "toutes"; className?: string; hideWhenEmpty?: boolean }) {
+  const { data: offers = [], isPending } = useQuery(offersQuery);
   const list = scope === "toutes" ? offers : offers.filter((o) => (scope === "experiences" ? !!o.experience_id : !o.experience_id));
+  if (hideWhenEmpty && (isPending || list.length === 0)) return null;
   return (
     <section aria-labelledby={`now-${scope}`} className={cn("mt-4 md:mt-6", className)}>
-      <h2 id={`now-${scope}`} className="eyebrow text-muted-foreground">{t("En ce moment")}</h2>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id={`now-${scope}`} className="eyebrow text-muted-foreground">{t("En ce moment")}</h2>
+        {list.length > 0 && <Link to="/offres" className="shrink-0 text-[13px] text-muted-foreground underline underline-offset-4">{t("Voir toutes les offres")}</Link>}
+      </div>
       {list.length === 0 && <p className="mt-3 rounded-[20px] border border-foreground/16 px-5 py-4 text-[14px] text-muted-foreground">{t("Pas d’offre en cours pour le moment.")}</p>}
       {list.length > 0 && <ul className="no-scrollbar -mx-1 mt-3 flex gap-3 overflow-x-auto px-1 pb-1 md:grid md:grid-cols-2 md:overflow-visible lg:grid-cols-3">
         {list.map((o) => {

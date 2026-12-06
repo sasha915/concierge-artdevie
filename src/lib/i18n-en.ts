@@ -124,6 +124,7 @@ export const EN: Record<string, string> = {
   // ---- Accueil ----
   "Accueil — Art de Vie": "Home — Art de Vie",
   "Votre conciergerie privée : vos demandes et nos offres.": "Your private concierge: your requests and our offers.",
+  "Votre conciergerie privée : vos demandes et le carnet de la maison.": "Your private concierge: your requests and our guide.",
   "Bonjour": "Hello",
   "Bonsoir": "Good evening",
   "Votre conciergerie, à votre|rythme.": "Your concierge, at your own|pace.",
@@ -693,5 +694,6 @@ export const EN: Record<string, string> = {
   "Toutes nos expériences": "All our experiences",
   "Nos|expériences.": "Our|experiences.",
   "Pas d’offre en cours pour le moment.": "No current offers for now.",
+  "Voir toutes les offres": "See all offers",
   "Nos premières expériences arrivent bientôt.": "Our first experiences are coming soon.",
 };
