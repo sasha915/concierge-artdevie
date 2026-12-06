@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { RequestItem } from "@/data/art-de-vie";
-import { teamNamesQuery } from "@/lib/admin-queries";
+import { teamAddressesQuery, teamNamesQuery } from "@/lib/admin-queries";
+import { currentCategory } from "@/lib/request-categories";
 import { createRequestForMember, listRequestableMembers } from "@/lib/admin.functions";
 import { RHYTHMS, type Rhythm } from "@/lib/planning-rules";
 
@@ -44,6 +45,7 @@ function Page() {
   const create = useServerFn(createRequestForMember);
   const { data: members = [], isLoading } = useQuery({ queryKey: ["admin", "requestable-members"], queryFn: () => fetchMembers() });
   const { data: team = [] } = useQuery(teamNamesQuery);
+  const { data: carnet = [] } = useQuery(teamAddressesQuery);
 
   const [q, setQ] = useState("");
   const [memberId, setMemberId] = useState("");
@@ -54,6 +56,7 @@ function Page() {
   const [guests, setGuests] = useState("");
   const [description, setDescription] = useState("");
   const [conciergeId, setConcierge] = useState("");
+  const [addressId, setAddressId] = useState("");
   const [rhythm, setRhythm] = useState<"aucune" | Rhythm>("aucune");
   const [extraDates, setExtraDates] = useState<string[]>([]);
   const [nextDate, setNextDate] = useState("");
@@ -66,6 +69,7 @@ function Page() {
   const matches = useMemo(() => members.filter((m) => !needle || m.full_name.toLowerCase().includes(needle) || (m.email ?? "").toLowerCase().includes(needle)), [members, needle]);
   const member = members.find((m) => m.id === memberId) ?? null;
   const guestsLabel = category === "Tables" ? "Couverts" : "Personnes";
+  const addresses = useMemo(() => carnet.filter((a) => currentCategory(a.category) === category), [carnet, category]);
 
   const preview: RequestItem = {
     id: "apercu", category, status: "Nouvelle", title: title || `Demande ${category.toLowerCase()}`, description,
@@ -78,7 +82,7 @@ function Page() {
     if (!memberId) { setError("Choisissez un membre."); return; }
     setBusy(true); setError(null);
     try {
-      const res = await create({ data: { memberId, category, title, description, scheduledDate: date, scheduledTime: time, guests: guests ? Number(guests) : null, conciergeId: conciergeId || null, recurrence: rhythm === "aucune" ? null : { rhythm, dates: extraDates, endDate: endDate || null } } });
+      const res = await create({ data: { memberId, category, title, description, scheduledDate: date, scheduledTime: time, guests: guests ? Number(guests) : null, conciergeId: conciergeId || null, addressId: addressId || null, recurrence: rhythm === "aucune" ? null : { rhythm, dates: extraDates, endDate: endDate || null } } });
       if (!res.ok) { setError(res.reason); return; }
       await qc.invalidateQueries({ queryKey: ["admin"] });
       await navigate({ to: "/admin/demandes/$requestId", params: { requestId: res.id }, search: { cree: true } });
@@ -119,11 +123,19 @@ function Page() {
         <section className="team-panel rounded-[28px] p-6">
           <h2 className="eyebrow team-mention">Catégorie</h2>
           <div role="group" aria-label="Catégorie" className="mt-4 flex flex-wrap gap-2">
-            {CATS.map((c) => <button key={c.name} type="button" aria-pressed={category === c.name} onClick={() => setCategory(c.name)}
+            {CATS.map((c) => <button key={c.name} type="button" aria-pressed={category === c.name} onClick={() => { setCategory(c.name); setAddressId(""); }}
               className={chipClass(category === c.name)}>
               {category === c.name && <Check className="size-4" />}{c.name}
             </button>)}
           </div>
+          {addresses.length > 0 && <div className="mt-5">
+            <label htmlFor="adr" className="eyebrow team-mention text-[10px]">Adresse du carnet (facultatif)</label>
+            <select id="adr" value={addressId} onChange={(e) => { const id = e.target.value; setAddressId(id); const a = addresses.find((x) => x.id === id); if (a && !title.trim()) setTitle(a.name); }} className={`${select} mt-2`}>
+              <option value="">Aucune adresse précise</option>
+              {addresses.map((a) => <option key={a.id} value={a.id}>{a.name}{a.city ? ` · ${a.city}` : ""}</option>)}
+            </select>
+            <p className="mt-2 text-[12px] text-muted-foreground">La demande sera reliée à cette adresse, ici et dans ClickUp (« Demandes liées »).</p>
+          </div>}
         </section>
 
         <section className="team-panel grid gap-5 rounded-[28px] p-6 sm:grid-cols-3">

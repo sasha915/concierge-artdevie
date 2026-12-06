@@ -18,6 +18,7 @@ import { Route as AuthenticatedAdminConnexionRouteImport } from './routes/_authe
 import { Route as AuthenticatedBienvenueRouteImport } from './routes/_authenticated/bienvenue'
 import { Route as AuthenticatedOffresRouteImport } from './routes/_authenticated/offres'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminAdressesRouteImport } from './routes/_authenticated/admin.adresses'
 import { Route as AuthenticatedAdminAgendaRouteImport } from './routes/_authenticated/admin.agenda'
 import { Route as AuthenticatedAdminEquipeRouteImport } from './routes/_authenticated/admin.equipe'
 import { Route as AuthenticatedAdminOffresRouteImport } from './routes/_authenticated/admin.offres'
@@ -95,6 +96,12 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminAdressesRoute =
+  AuthenticatedAdminAdressesRouteImport.update({
+    id: '/adresses',
+    path: '/adresses',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminAgendaRoute =
   AuthenticatedAdminAgendaRouteImport.update({
     id: '/agenda',
@@ -287,6 +294,7 @@ export interface FileRoutesByFullPath {
   '/admin-connexion': typeof AuthenticatedAdminConnexionRoute
   '/bienvenue': typeof AuthenticatedBienvenueRoute
   '/offres': typeof AuthenticatedOffresRoute
+  '/admin/adresses': typeof AuthenticatedAdminAdressesRoute
   '/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/admin/equipe': typeof AuthenticatedAdminEquipeRoute
   '/admin/offres': typeof AuthenticatedAdminOffresRoute
@@ -327,6 +335,7 @@ export interface FileRoutesByTo {
   '/bienvenue': typeof AuthenticatedBienvenueRoute
   '/offres': typeof AuthenticatedOffresRoute
   '/': typeof AuthenticatedIndexRoute
+  '/admin/adresses': typeof AuthenticatedAdminAdressesRoute
   '/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/admin/equipe': typeof AuthenticatedAdminEquipeRoute
   '/admin/offres': typeof AuthenticatedAdminOffresRoute
@@ -370,6 +379,7 @@ export interface FileRoutesById {
   '/_authenticated/bienvenue': typeof AuthenticatedBienvenueRoute
   '/_authenticated/offres': typeof AuthenticatedOffresRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/admin/adresses': typeof AuthenticatedAdminAdressesRoute
   '/_authenticated/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/_authenticated/admin/equipe': typeof AuthenticatedAdminEquipeRoute
   '/_authenticated/admin/offres': typeof AuthenticatedAdminOffresRoute
@@ -413,6 +423,7 @@ export interface FileRouteTypes {
     | '/admin-connexion'
     | '/bienvenue'
     | '/offres'
+    | '/admin/adresses'
     | '/admin/agenda'
     | '/admin/equipe'
     | '/admin/offres'
@@ -453,6 +464,7 @@ export interface FileRouteTypes {
     | '/bienvenue'
     | '/offres'
     | '/'
+    | '/admin/adresses'
     | '/admin/agenda'
     | '/admin/equipe'
     | '/admin/offres'
@@ -495,6 +507,7 @@ export interface FileRouteTypes {
     | '/_authenticated/bienvenue'
     | '/_authenticated/offres'
     | '/_authenticated/'
+    | '/_authenticated/admin/adresses'
     | '/_authenticated/admin/agenda'
     | '/_authenticated/admin/equipe'
     | '/_authenticated/admin/offres'
@@ -602,6 +615,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/adresses': {
+      id: '/_authenticated/admin/adresses'
+      path: '/adresses'
+      fullPath: '/admin/adresses'
+      preLoaderRoute: typeof AuthenticatedAdminAdressesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/agenda': {
@@ -825,6 +845,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminAdressesRoute: typeof AuthenticatedAdminAdressesRoute
   AuthenticatedAdminAgendaRoute: typeof AuthenticatedAdminAgendaRoute
   AuthenticatedAdminEquipeRoute: typeof AuthenticatedAdminEquipeRoute
   AuthenticatedAdminOffresRoute: typeof AuthenticatedAdminOffresRoute
@@ -839,6 +860,7 @@ interface AuthenticatedAdminRouteChildren {
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminAdressesRoute: AuthenticatedAdminAdressesRoute,
   AuthenticatedAdminAgendaRoute: AuthenticatedAdminAgendaRoute,
   AuthenticatedAdminEquipeRoute: AuthenticatedAdminEquipeRoute,
   AuthenticatedAdminOffresRoute: AuthenticatedAdminOffresRoute,

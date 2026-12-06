@@ -360,7 +360,7 @@ export const listMemberPayments = createServerFn({ method: "GET" })
 // ---- Lot 1.1 : demandes (équipe) ----
 
 const requestStatus = z.enum(["Nouvelle", "En cours", "Confirmée", "Terminée", "Annulée"]);
-const requestCols = "id, user_id, category, status, title, description, scheduled_date, scheduled_time, guests, concierge, concierge_id, image_key, created_at, team_reply, team_reply_at, amount_cents, delegate_record, clickup_task_id";
+const requestCols = "id, user_id, category, status, title, description, scheduled_date, scheduled_time, guests, concierge, concierge_id, image_key, created_at, team_reply, team_reply_at, amount_cents, delegate_record, clickup_task_id, address_id";
 
 export const listAllRequests = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -397,7 +397,13 @@ export const getRequestDetail = createServerFn({ method: "GET" })
       const { data: d } = await admin.from("member_delegates").select("full_name").eq("id", request.delegate_record).maybeSingle();
       delegate_name = d?.full_name ?? null;
     }
-    return { request: { ...request, delegate_name }, member: member ?? null };
+    // Carnet (6 décembre) : adresse choisie par le membre ou par l'équipe.
+    let address: { id: string; name: string; clickup_task_id: string } | null = null;
+    if (request.address_id) {
+      const { data: a } = await carnetClient(admin).from("addresses").select("id, name, clickup_task_id").eq("id", request.address_id).maybeSingle();
+      address = (a as typeof address) ?? null;
+    }
+    return { request: { ...request, delegate_name, address }, member: member ?? null };
   });
 
 // parrain d'un membre (lot 2.2)
@@ -544,6 +550,7 @@ export const createRequestForMember = createServerFn({ method: "POST" })
     scheduledTime: z.string().regex(/^\d{2}:\d{2}$/).optional().or(z.literal("")),
     guests: z.number().int().min(1).max(999).nullable().optional(),
     conciergeId: z.string().uuid().nullable(),
+    addressId: z.string().uuid().nullable().optional(),
     recurrence: z.object({ rhythm: z.enum(["hebdomadaire", "mensuelle", "dates"]), dates: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(60), endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable() }).nullable().optional(),
   }).parse(input))
   .handler(async ({ data, context }) => {
@@ -556,6 +563,10 @@ export const createRequestForMember = createServerFn({ method: "POST" })
     const resolved = await resolveConcierge(admin, data.conciergeId);
     if (!resolved) return { ok: false as const, reason: "Ce compte ne fait pas partie de l’équipe." };
     if (data.recurrence && !data.scheduledDate) return { ok: false as const, reason: "Indiquez la date de la première échéance pour une demande récurrente." };
+    if (data.addressId) {
+      const { data: a } = await carnetClient(admin).from("addresses").select("id").eq("id", data.addressId).maybeSingle();
+      if (!a) return { ok: false as const, reason: "Cette adresse n’est plus dans le carnet." };
+    }
     const { data: row, error } = await admin.from("requests").insert({
       user_id: data.memberId,
       category: data.category,
@@ -567,6 +578,7 @@ export const createRequestForMember = createServerFn({ method: "POST" })
       guests: data.guests ?? null,
       ...resolved,
       image_key: REQUEST_IMAGE[data.category] ?? "entree-de-nuit",
+      ...(data.addressId ? { address_id: data.addressId } : {}),
     }).select("id").single();
     if (error || !row) return { ok: false as const, reason: "La demande n’a pas pu être créée." };
     const { error: eventError } = await admin.from("request_events").insert({ request_id: row.id, actor_id: context.userId, kind: "créée par l'équipe", detail: null });
@@ -1884,6 +1896,32 @@ export const getCarnetStatus = createServerFn({ method: "GET" })
       carnetClient(admin).from("carnet_sync_runs").select("started_at, finished_at, kept, removed, error").order("id", { ascending: false }).limit(1).maybeSingle(),
     ]);
     return { count: count ?? 0, lastRun: (run ?? null) as { started_at: string; finished_at: string | null; kept: number | null; removed: number | null; error: string | null } | null };
+  });
+
+export type TeamAddress = {
+  id: string; clickup_task_id: string; name: string; category: string; city: string | null; address: string | null;
+  price_range: string | null; specialties: string[]; occasions: string[]; website: string | null;
+  presentation_fr: string | null; photo_url: string | null; synced_at: string | null;
+};
+
+/** Carnet vu par l'équipe (6 décembre) : les adresses telles que les membres les voient, avec le lien ClickUp. */
+export const listTeamAddresses = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<TeamAddress[]> => {
+    const { admin } = await assertTeam(context as Ctx);
+    const { data, error } = await carnetClient(admin)
+      .from("addresses")
+      .select("id, clickup_task_id, name, category, city, address, price_range, specialties, occasions, website, presentation_fr, photo_path, synced_at")
+      .order("name", { ascending: true });
+    if (error) throw new Error("Le carnet n’a pas pu être chargé.");
+    const rows = (data ?? []) as Array<Omit<TeamAddress, "photo_url"> & { photo_path: string | null }>;
+    const paths = rows.map((r) => r.photo_path).filter((p): p is string => !!p);
+    const signed: Record<string, string> = {};
+    if (paths.length) {
+      const { data: s } = await admin.storage.from("address-photos").createSignedUrls(paths, 3600);
+      for (const x of s ?? []) if (x.path && x.signedUrl) signed[x.path] = x.signedUrl;
+    }
+    return rows.map(({ photo_path, ...r }) => ({ ...r, photo_url: photo_path ? signed[photo_path] ?? null : null }));
   });
 
 /** Copie immédiate du carnet (administrateur). */

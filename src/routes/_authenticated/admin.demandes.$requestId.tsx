@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatAmount, formatDate, formatShortDate, type RequestStatus } from "@/data/art-de-vie";
-import { requestDetailQuery, teamNamesQuery, requestEventsQuery, replyTemplatesQuery, requestBillingQuery, requestMessagesAdminQuery, requestFilesQuery, requestChangesQuery, requestReviewQuery, requestProposalsQuery } from "@/lib/admin-queries";
+import { requestDetailQuery, teamNamesQuery, requestEventsQuery, replyTemplatesQuery, requestBillingQuery, requestMessagesAdminQuery, requestFilesQuery, requestChangesQuery, requestReviewQuery, requestProposalsQuery, clickupTaskUrl } from "@/lib/admin-queries";
 import { eurosInput, invoiceBreakdown, parseEuros, ratePercent } from "@/lib/billing-rules";
 import { canInvoice, canTransition, insertReply, isOpenStatus, requestHistory } from "@/lib/team-request-rules";
 import { decideRequestChange, getRequestFileUrl, resendProposal, sendProposal, setRequestFileVisibility, uploadRequestFile, withdrawProposal } from "@/lib/admin.functions";
@@ -109,6 +109,7 @@ function Page() {
           <h1 className="v3-heading mt-4 break-words text-[clamp(32px,4vw,52px)] leading-[1.02]">{r.title}</h1>
           <p className="mt-3 text-[14px] text-muted-foreground">Reçue le {formatDate(r.created_at.slice(0, 10))}{r.scheduled_date ? ` · souhaitée le ${formatDate(r.scheduled_date)}` : ""}</p>
           {r.delegate_name && <p className="mt-3 inline-flex rounded-full border border-border px-3 py-1 text-[12px]">Demandée par {r.delegate_name}, proche du membre</p>}
+          {r.address && <p className="mt-3 flex flex-wrap items-center gap-2 text-[13px]"><span className="text-muted-foreground">Adresse choisie :</span><span className="font-medium text-primary">{r.address.name}</span><a href={clickupTaskUrl(r.address.clickup_task_id)} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center rounded-full border border-border px-3 text-[12px] hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Fiche ClickUp</a></p>}
           <p className="eyebrow team-mention mt-6">Précisions du membre</p>
           <p className="mt-3 whitespace-pre-line rounded-[18px] bg-foreground p-4 text-[15px] leading-6 text-background">{r.description || "Aucune précision complémentaire n’a été indiquée."}</p>
           <dl className="mt-6 grid gap-3 sm:grid-cols-3">

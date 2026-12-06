@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { listMembers, getMemberDetail, getMemberParrain, listMemberPayments, listAllRequests, getRequestDetail, listTeamNames, listReferrals, listTeam, listOffersAdmin, listRequestEvents, listReplyTemplates, getRequestBilling, getMemberPreferences, listRequestMessages, listRequestFiles, listRequestChanges, getRequestReview, listMemberReviews, listRequestProposals, getAgenda, getMemberStatement, listMemberDelegates, listPendingDelegates, type TeamRole } from "@/lib/admin.functions";
+import { listMembers, getMemberDetail, getMemberParrain, listMemberPayments, listAllRequests, getRequestDetail, listTeamNames, listReferrals, listTeam, listOffersAdmin, listRequestEvents, listReplyTemplates, getRequestBilling, getMemberPreferences, listRequestMessages, listRequestFiles, listRequestChanges, getRequestReview, listMemberReviews, listRequestProposals, getAgenda, getMemberStatement, listMemberDelegates, listPendingDelegates, listTeamAddresses, type TeamRole, type TeamAddress } from "@/lib/admin.functions";
 import type { Invoice, RequestItem } from "@/data/art-de-vie";
 
 export type AdminMember = {
@@ -69,7 +69,7 @@ export const requestDetailQuery = (id: string) =>
   queryOptions({
     queryKey: ["admin", "request", id],
     queryFn: async () =>
-      (await getRequestDetail({ data: { id } })) as { request: Omit<AdminRequest, "member_name"> | null; member: (Omit<AdminMember, "requests_count" | "invoices_count" | "concierge_whatsapp">) | null },
+      (await getRequestDetail({ data: { id } })) as { request: (Omit<AdminRequest, "member_name"> & { address?: { id: string; name: string; clickup_task_id: string } | null }) | null; member: (Omit<AdminMember, "requests_count" | "invoices_count" | "concierge_whatsapp">) | null },
   });
 
 export type TeamMemberOption = { id: string; name: string; role: TeamRole };
@@ -205,3 +205,14 @@ export const pendingDelegatesQuery = queryOptions({
   queryKey: ["admin", "delegates", "pending"],
   queryFn: () => listPendingDelegates(),
 });
+
+/** Carnet d'adresses vu par l'équipe (6 décembre). */
+export const teamAddressesQuery = queryOptions({
+  queryKey: ["admin", "addresses"],
+  queryFn: async (): Promise<TeamAddress[]> => await listTeamAddresses(),
+});
+
+/** Lien vers une fiche du carnet dans ClickUp. */
+export function clickupTaskUrl(taskId: string): string {
+  return `https://app.clickup.com/t/${taskId}`;
+}
