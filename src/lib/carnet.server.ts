@@ -4,25 +4,14 @@
  * et leurs photos, copiées dans l'espace privé « address-photos ».
  */
 import { CARNET, EXPERIENCES, OFFRES, PRESTATAIRES, addressValues, experienceValues, field, offerValues, photoAttachment, prestataireValues, type CarnetTarget, type CuField, type CuTask, type TeamPrestataire } from "./carnet-rules";
+import { carnetClickup as cu, carnetClickupReady } from "./carnet-clickup.server";
 
-const API = "https://api.clickup.com/api/v2";
 const BUCKET = "address-photos";
 const OFFER_BUCKET = "offer-images";
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
 function token(): string | null {
   return process.env["CLICKUP_API_TOKEN"] || null;
-}
-
-async function cu<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
-    method: init.method ?? "GET",
-    headers: { Authorization: token() ?? "", "content-type": "application/json" },
-    ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
-  });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`ClickUp ${res.status} ${text.slice(0, 160)}`);
-  return (text ? JSON.parse(text) : {}) as T;
 }
 
 /** Toutes les tâches d'une liste du carnet (pages de 100). */
@@ -72,7 +61,7 @@ type Existing = { id: string; clickup_task_id: string; photo_path: string | null
 
 /** Copie le carnet dans l'application. Ne supprime rien si ClickUp n'a rien renvoyé. */
 export async function syncCarnet(admin: any): Promise<{ skipped?: string; kept: number; removed: number; photoErrors?: string[]; experiences?: number | null; experienceError?: string | null; offers?: number | null; offerError?: string | null }> {
-  if (!token()) return { skipped: "missing_CLICKUP_API_TOKEN", kept: 0, removed: 0 };
+  if (!carnetClickupReady()) return { skipped: "missing_CLICKUP_CONNECTION_KEY", kept: 0, removed: 0 };
   const { data: run } = await admin.from("carnet_sync_runs").insert({}).select("id").single();
   try {
     const tasks = await carnetTasks();
@@ -283,7 +272,7 @@ export async function linkDemandeToAddress(demandeTaskId: string, addressTaskId:
 
 /** Prestataires (6 décembre) : lus en direct dans ClickUp pour l'équipe, jamais enregistrés dans l'application. */
 export async function listPrestataires(): Promise<TeamPrestataire[] | null> {
-  if (!token()) return null;
+  if (!carnetClickupReady()) return null;
   const tasks = await carnetTasks(PRESTATAIRES.listId);
   return tasks.map(prestataireValues).sort((a, b) => a.name.localeCompare(b.name, "fr"));
 }
