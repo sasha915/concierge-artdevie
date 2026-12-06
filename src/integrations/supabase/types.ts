@@ -137,6 +137,37 @@ export type Database = {
         }
         Relationships: []
       }
+      carnet_webhook: {
+        Row: {
+          clickup_webhook_id: string | null
+          created_at: string
+          endpoint: string | null
+          id: number
+          last_event_at: string | null
+          pending_since: string | null
+          secret: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          clickup_webhook_id?: string | null
+          created_at?: string
+          endpoint?: string | null
+          id?: number
+          last_event_at?: string | null
+          pending_since?: string | null
+          secret?: string | null
+        }
+        Update: {
+          clickup_webhook_id?: string | null
+          created_at?: string
+          endpoint?: string | null
+          id?: number
+          last_event_at?: string | null
+          pending_since?: string | null
+          secret?: string | null
+        }
+        Relationships: []
+      }
       clickup_outbox: {
         Row: {
           attempts: number
@@ -1355,6 +1386,10 @@ export type Database = {
       is_member: { Args: { _user_id: string }; Returns: boolean }
       is_team: { Args: { _user_id: string }; Returns: boolean }
       kick_carnet_sync: { Args: Record<PropertyKey, never>; Returns: undefined }
+      kick_carnet_sync_if_pending: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       kick_clickup_sync: {
         Args: Record<PropertyKey, never>
         Returns: undefined
