@@ -14,11 +14,13 @@ import {
   imageFor,
   addressPhoto,
   type Address,
-  type Offer,
+  experiencePhoto,
+  type Experience,
   type Profile,
   type RequestItem, requestPhoto } from "@/data/art-de-vie";
-import { addressesQuery, hotlineQuery, offersQuery, profileQuery, requestsQuery } from "@/lib/adv-queries";
-import { cityFromTimezone, sortForMember } from "@/lib/carnet-rules";
+import { addressesQuery, experiencesQuery, hotlineQuery, profileQuery, requestsQuery } from "@/lib/adv-queries";
+import { EXPERIENCES_MIN, cityFromTimezone, sortForMember } from "@/lib/carnet-rules";
+import { ExperienceCard, OffersNow } from "@/components/art-de-vie/carnet";
 import { WELCOME_LATER_KEY } from "@/components/art-de-vie/welcome";
 import vendome from "@/assets/v3/place-vendome.jpg.asset.json";
 import { locale, t, tPair } from "@/lib/i18n";
@@ -128,24 +130,24 @@ function HomeAddress({ address }: { address: Address }) {
   );
 }
 
-/** L'offre du moment (5 décembre) : une ligne sous les adresses, seulement quand une offre est publiée. */
-function OfferOfTheMoment({ offer }: { offer: Offer }) {
-  // 6 décembre : l'offre mène à la fiche qu'elle concerne ; sinon à « Nos adresses » (section « En ce moment »).
-  const className = "flex items-center justify-between gap-4 rounded-[20px] border border-foreground/16 bg-glass px-5 py-4 text-foreground transition-transform active:scale-[0.99]";
-  const partner = offer.experience_id ? null : offer.partner;
-  const body = (
-    <>
-      <span className="min-w-0">
-        <span className="eyebrow block text-[10px] text-muted-foreground">{t("L’offre du moment")}</span>
-        <span className="mt-1.5 block truncate text-[17px] leading-tight tracking-[-0.02em]">{offer.title}</span>
-        {partner && <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">{partner}</span>}
+/** Expérience : carte photo (mobile, carrousel), sans prestataire ni prix. */
+function HomeExperience({ experience }: { experience: Experience }) {
+  return (
+    <Link
+      to="/experiences/$experienceId"
+      params={{ experienceId: experience.id }}
+      className="relative flex h-[300px] w-[236px] shrink-0 flex-col md:w-auto justify-between overflow-hidden rounded-[24px] bg-panel p-3 pb-[18px] text-foreground transition-transform active:scale-[0.98]"
+    >
+      <Photo src={experiencePhoto(experience)} alt={experience.name} category={experience.category} className="absolute inset-0 h-full" />
+      <span className="relative flex">
+        <span className="dark-glass inline-flex h-[30px] items-center rounded-full px-3 text-[11px] font-semibold uppercase tracking-[0.13em]">{t(experience.category)}</span>
       </span>
-      <Ring diagonal={false} className="size-10 shrink-0" />
-    </>
+      <span className="relative block px-1.5">
+        <span className="block text-[24px] leading-[1.1] tracking-[-0.035em]">{experience.name}</span>
+        {(experience.duration || experience.city) && <span className="mt-1.5 block text-[13px] text-muted-foreground">{[experience.duration, experience.city].filter(Boolean).join(" · ")}</span>}
+      </span>
+    </Link>
   );
-  if (offer.address_id) return <Link to="/adresses/$addressId" params={{ addressId: offer.address_id }} className={className}>{body}</Link>;
-  if (offer.experience_id) return <Link to="/experiences/$experienceId" params={{ experienceId: offer.experience_id }} className={className}>{body}</Link>;
-  return <Link to="/adresses" className={className}>{body}</Link>;
 }
 
 /** Rang de liste (ordinateur) : vignette, surtitre, titre, mention, pastille, flèche. */
@@ -176,11 +178,13 @@ function MemberHome() {
   const latestTitle = tPair("Vos dernières", "demandes.");
   const { data: requests = [], isPending: requestsPending } = useQuery(requestsQuery);
   const { data: allAddresses = [], isPending: addressesPending } = useQuery(addressesQuery);
-  const { data: offers = [] } = useQuery(offersQuery);
-  const offerOfTheMoment = offers[0] ?? null;
+  const experiencesTitle = tPair("Nos", "expériences.");
+  const { data: allExperiences = [] } = useQuery(experiencesQuery);
   const { data: profile } = useQuery(profileQuery);
   // Adresses de la ville du membre en tête.
   const addresses = sortForMember(allAddresses, cityFromTimezone(profile?.timezone));
+  // Expériences (6 décembre) : montrées à l'accueil seulement quand l'onglet est ouvert (EXPERIENCES_MIN prêtes).
+  const experiences = allExperiences.length >= EXPERIENCES_MIN ? sortForMember(allExperiences, cityFromTimezone(profile?.timezone)) : [];
   const [greeting, setGreeting] = useState("Bonjour");
   const [today, setToday] = useState("");
   // Salutation et date du jour dans la ville du membre.
@@ -309,6 +313,28 @@ function MemberHome() {
           )}
         </section>
 
+        {/* 6 décembre : les offres en cours, adresses et expériences confondues ; rien quand il n'y en a pas. */}
+        <div className="min-w-0 empty:hidden lg:col-span-12">
+          <OffersNow scope="toutes" className="mt-3 px-2 md:mt-2 md:px-0" />
+        </div>
+
+        {/* Mobile : nos expériences en carrousel, quand l'onglet est ouvert */}
+        {experiences.length > 0 && (
+          <section className="mt-6 min-w-0 md:order-last md:mt-4 lg:hidden">
+            <div className="flex items-end justify-between gap-3 px-2 pb-4">
+              <Title as="h2" italic={experiencesTitle[1]} className="text-[34px] leading-[1.04] text-primary md:text-[44px]">
+                {experiencesTitle[0]}{" "}
+              </Title>
+              <Link to="/experiences" aria-label={t("Toutes nos expériences")} className="rounded-full">
+                <Ring diagonal={false} className="size-11" />
+              </Link>
+            </div>
+            <div className="no-scrollbar -mx-3 flex gap-3 overflow-x-auto px-3 pb-1 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:[&>*:nth-child(n+4)]:hidden">
+              {experiences.slice(0, 6).map((e) => <HomeExperience key={e.id} experience={e} />)}
+            </div>
+          </section>
+        )}
+
         {/* Mobile : nos adresses en carrousel (5 décembre : les adresses passent avant les offres) */}
         <section className="mt-6 min-w-0 md:order-last md:mt-4 lg:hidden">
           <div className="flex items-end justify-between gap-3 px-2 pb-4">
@@ -325,7 +351,6 @@ function MemberHome() {
               : addresses.slice(0, 6).map((a) => <HomeAddress key={a.id} address={a} />)}
           </div>
           {!addressesPending && addresses.length === 0 && <EmptyState>{t("Aucune adresse pour le moment.")}</EmptyState>}
-          {offerOfTheMoment && <div className="mt-3"><OfferOfTheMoment offer={offerOfTheMoment} /></div>}
         </section>
 
         {/* Ordinateur : dernières demandes et nos adresses */}
@@ -356,8 +381,19 @@ function MemberHome() {
                 ))
               : <EmptyState>{t("Aucune adresse pour le moment.")}</EmptyState>}
           </div>
-          {offerOfTheMoment && <div className="mt-4"><OfferOfTheMoment offer={offerOfTheMoment} /></div>}
         </section>
+        {experiences.length > 0 && (
+          <section className="hidden lg:col-span-12 lg:block lg:rounded-[28px] lg:bg-panel lg:p-7">
+            <p className="eyebrow text-muted-foreground">{t("Carnet")}</p>
+            <div className="mt-4 flex items-end justify-between gap-4">
+              <Title as="h2" italic={experiencesTitle[1]} className="whitespace-nowrap text-[clamp(34px,3.2vw,52px)]">{experiencesTitle[0]}{" "}</Title>
+              <Link to="/experiences" className="shrink-0 text-[14px] underline underline-offset-4">{t("Toutes nos expériences")}</Link>
+            </div>
+            <div className="mt-5 grid grid-cols-3 gap-4">
+              {experiences.slice(0, 3).map((e) => <ExperienceCard key={e.id} experience={e} />)}
+            </div>
+          </section>
+        )}
       </div>
     </AppShell>
   );

@@ -48,12 +48,13 @@ function OfferLink({ offer, className, children }: { offer: Offer; className?: s
 
 /**
  * « En ce moment » (6 décembre) : les offres en cours, en tête de « Nos adresses » et d'« Expériences ».
- * Sur les adresses : offres rattachées à une adresse ou à aucune fiche ; sur les expériences : offres rattachées à une expérience.
+ * Sur les adresses : offres rattachées à une adresse ou à aucune fiche ; sur les expériences : offres rattachées à une expérience ;
+ * à l'accueil (« toutes ») : toutes les offres en cours.
  * Rien ne s'affiche quand il n'y a pas d'offre.
  */
-export function OffersNow({ scope, className }: { scope: "adresses" | "experiences"; className?: string }) {
+export function OffersNow({ scope, className }: { scope: "adresses" | "experiences" | "toutes"; className?: string }) {
   const { data: offers = [] } = useQuery(offersQuery);
-  const list = offers.filter((o) => (scope === "experiences" ? !!o.experience_id : !o.experience_id));
+  const list = scope === "toutes" ? offers : offers.filter((o) => (scope === "experiences" ? !!o.experience_id : !o.experience_id));
   if (!list.length) return null;
   return (
     <section aria-labelledby={`now-${scope}`} className={cn("mt-4 md:mt-6", className)}>

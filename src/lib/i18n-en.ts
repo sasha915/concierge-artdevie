@@ -650,7 +650,7 @@ export const EN: Record<string, string> = {
   "Aucune adresse pour le moment.": "No addresses yet.",
   "Nos adresses — Art de Vie": "Our addresses — Art de Vie",
   "Les adresses que votre conciergerie recommande à ses membres.": "The addresses your concierge recommends to members.",
-  "Carnet": "Address book",
+  "Carnet": "Collection",
   "Nos |adresses.": "Our |addresses.",
   "Les adresses que nous recommandons à nos membres. Nous réservons pour vous.": "The addresses we recommend to our members. We book for you.",
   "Aucune adresse dans cette sélection pour le moment.": "No addresses in this selection at the moment.",
@@ -689,4 +689,6 @@ export const EN: Record<string, string> = {
   "Nous composons l’expérience avec vous et revenons vers vous pour la confirmer.": "We shape the experience with you and come back to you to confirm it.",
   "Nos |expériences.": "Our |experiences.",
   "Des moments que nous composons pour nos membres, de la réservation au dernier détail.": "Moments we design for our members, from the booking to the final detail.",
+  "Toutes nos expériences": "All our experiences",
+  "Nos|expériences.": "Our|experiences.",
 };

@@ -19,7 +19,8 @@ export function Logo({ inverse = false, className = "h-8 w-auto" }: { inverse?: 
 const nav = [
   { to: "/", label: "Accueil", Icon: HomeIcon },
   { to: "/demandes", label: "Demandes", Icon: InboxIcon },
-  { to: "/adresses", label: "Adresses", Icon: BookmarkIcon },
+  // 6 décembre : « Carnet » réunit les adresses et les expériences.
+  { to: "/adresses", label: "Carnet", Icon: BookmarkIcon },
   { to: "/membership", label: "Membership", Icon: UserIcon },
 ] as const;
 
