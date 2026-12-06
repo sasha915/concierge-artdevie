@@ -20,7 +20,7 @@ import { monthLabel, shiftMonth, WELCOME_STEPS } from "@/lib/member-rules";
 import { delegateStatusLabel } from "@/lib/delegate-rules";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, PlanSelect } from "./admin.membres.index";
-import { hasAssignedConcierge, type MemberPlan } from "@/lib/plan-rules";
+import { hasAssignedConcierge, withPlan, type MemberPlan } from "@/lib/plan-rules";
 
 export const Route = createFileRoute("/_authenticated/admin/membres/$memberId")({ head: () => ({ meta: [{ title: "Fiche membre — Art de Vie" }, { name: "description", content: "Détail d’un membre, ses demandes et ses factures." }, ] }), component: Page });
 
@@ -116,7 +116,7 @@ function Page() {
           <MemberPhoto memberId={profile.id} name={profile.full_name} url={photos[profile.id] ?? null} />
           <Field label="Nom complet"><Input value={form.fullName} onChange={(e) => set("fullName", e.target.value)} required maxLength={80} /></Field>
           <Field label="Téléphone"><Input value={form.phone} onChange={(e) => set("phone", e.target.value)} maxLength={40} /></Field>
-          <Field label="Formule"><PlanSelect value={form.plan} onChange={(v) => set("plan", v)} /></Field>
+          <Field label="Formule"><PlanSelect value={form.plan} onChange={(v) => setForm((f) => withPlan(f, v))} /></Field>
           {form.plan === "Club" && <p className="text-[12px] leading-5 text-muted-foreground">Adhésion prise en charge par le club : aucun prélèvement au membre, aucune commission sur ses prestations.</p>}
           <Field label="Rôle affiché"><Input value={form.roleLabel} onChange={(e) => set("roleLabel", e.target.value)} maxLength={60} /></Field>
           {hasAssignedConcierge(form.plan) ? <>

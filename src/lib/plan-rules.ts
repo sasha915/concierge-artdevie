@@ -16,3 +16,14 @@ export function hasAssignedConcierge(plan: string | null | undefined): boolean {
 export function isClubPaid(plan: string | null | undefined): boolean {
   return plan === "Club";
 }
+
+/**
+ * Ligne WhatsApp des joueurs du Paris Basketball pour joindre leur concierge (Sasha, 6 décembre) :
+ * proposée d'office comme WhatsApp du concierge attribué quand l'équipe choisit la formule Club.
+ */
+export const CLUB_CONCIERGE_WHATSAPP = "+33 7 75 72 53 55";
+
+/** Changement de formule dans un formulaire équipe : en Club, le WhatsApp vide reçoit la ligne des joueurs. */
+export function withPlan<T extends { plan: string; conciergeWhatsapp: string }>(form: T, plan: string): T {
+  return { ...form, plan, conciergeWhatsapp: plan === "Club" && !form.conciergeWhatsapp.trim() ? CLUB_CONCIERGE_WHATSAPP : form.conciergeWhatsapp };
+}
