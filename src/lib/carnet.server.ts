@@ -44,23 +44,25 @@ export function sniffImageType(bytes: Uint8Array): string | null {
   return riff === "RIFF" && webp === "WEBP" ? "image/webp" : null;
 }
 
-async function downloadPhoto(url: string): Promise<{ bytes: Uint8Array; type: string } | null> {
+async function downloadPhoto(url: string): Promise<{ bytes: Uint8Array; type: string } | { reason: string }> {
   // Les pièces jointes ClickUp sont protégées : sans jeton, elles renvoient vers une page de connexion.
   // On essaie donc d'abord avec le jeton, et on n'accepte que de vraies images.
   const t = token() ?? "";
-  for (const headers of [{ Authorization: t }, { Authorization: `Bearer ${t}` }, {}]) {
+  const reasons: string[] = [];
+  for (const [label, headers] of [["jeton", { Authorization: t }], ["bearer", { Authorization: `Bearer ${t}` }], ["sans", {}]] as const) {
     try {
-      const res = await fetch(url, { headers, redirect: headers.Authorization ? "follow" : "manual" });
-      if (!res.ok) continue;
+      const res = await fetch(url, { headers, redirect: label === "sans" ? "manual" : "follow" });
+      if (!res.ok) { reasons.push(`${label} ${res.status}${res.headers.get("x-redirect-reason") ? ` ${res.headers.get("x-redirect-reason")}` : ""}`); continue; }
       const bytes = new Uint8Array(await res.arrayBuffer());
-      if (bytes.byteLength === 0 || bytes.byteLength > MAX_PHOTO_BYTES) continue;
+      if (bytes.byteLength === 0 || bytes.byteLength > MAX_PHOTO_BYTES) { reasons.push(`${label} taille ${bytes.byteLength}`); continue; }
       const type = sniffImageType(bytes);
       if (type) return { bytes, type };
-    } catch {
-      // essai suivant
+      reasons.push(`${label} pas une image (${res.headers.get("content-type") ?? "?"})`);
+    } catch (err) {
+      reasons.push(`${label} ${String(err instanceof Error ? err.message : err).slice(0, 40)}`);
     }
   }
-  return null;
+  return { reason: reasons.join(", ") };
 }
 
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -68,7 +70,7 @@ const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "
 type Existing = { id: string; clickup_task_id: string; photo_path: string | null; photo_source: string | null };
 
 /** Copie le carnet dans l'application. Ne supprime rien si ClickUp n'a rien renvoyé. */
-export async function syncCarnet(admin: any): Promise<{ skipped?: string; kept: number; removed: number }> {
+export async function syncCarnet(admin: any): Promise<{ skipped?: string; kept: number; removed: number; photoErrors?: string[] }> {
   if (!token()) return { skipped: "missing_CLICKUP_API_TOKEN", kept: 0, removed: 0 };
   const { data: run } = await admin.from("carnet_sync_runs").insert({}).select("id").single();
   try {
@@ -77,6 +79,7 @@ export async function syncCarnet(admin: any): Promise<{ skipped?: string; kept: 
     const { data: rows } = await admin.from("addresses").select("id, clickup_task_id, photo_path, photo_source");
     const existing = new Map<string, Existing>(((rows ?? []) as Existing[]).map((r) => [r.clickup_task_id, r]));
     const kept = new Set<string>();
+    const photoErrors: string[] = [];
 
     for (const task of tasks) {
       const values = addressValues(task);
@@ -92,11 +95,13 @@ export async function syncCarnet(admin: any): Promise<{ skipped?: string; kept: 
         photo = { photo_path: null, photo_source: null };
       } else if (attachment.id !== before?.photo_source) {
         const url = attachment.url_w_host || attachment.url;
-        const file = url ? await downloadPhoto(url) : null;
-        if (file) {
+        const file = url ? await downloadPhoto(url) : { reason: "pas d'adresse de fichier" };
+        if ("reason" in file) photoErrors.push(`${values.name} (${file.reason})`);
+        else {
           const path = `${task.id}/${attachment.id}.${EXT[file.type]}`;
           const { error } = await admin.storage.from(BUCKET).upload(path, file.bytes, { contentType: file.type, upsert: true });
           if (!error) photo = { photo_path: path, photo_source: attachment.id };
+          else photoErrors.push(`${values.name} (stockage : ${error.message})`);
         }
       }
       const { error } = await admin
@@ -113,8 +118,9 @@ export async function syncCarnet(admin: any): Promise<{ skipped?: string; kept: 
       const paths = gone.map((r) => r.photo_path).filter((p): p is string => !!p);
       if (paths.length) await admin.storage.from(BUCKET).remove(paths);
     }
-    if (run) await admin.from("carnet_sync_runs").update({ finished_at: new Date().toISOString(), kept: kept.size, removed: gone.length }).eq("id", run.id);
-    return { kept: kept.size, removed: gone.length };
+    const photoNote = photoErrors.length ? `photos non copiées : ${photoErrors.join(" ; ")}`.slice(0, 300) : null;
+    if (run) await admin.from("carnet_sync_runs").update({ finished_at: new Date().toISOString(), kept: kept.size, removed: gone.length, error: photoNote }).eq("id", run.id);
+    return { kept: kept.size, removed: gone.length, photoErrors };
   } catch (err) {
     const message = String(err instanceof Error ? err.message : err).slice(0, 300);
     if (run) await admin.from("carnet_sync_runs").update({ finished_at: new Date().toISOString(), error: message }).eq("id", run.id);

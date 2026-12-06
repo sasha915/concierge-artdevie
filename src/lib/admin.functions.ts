@@ -1933,7 +1933,7 @@ export const syncCarnetNow = createServerFn({ method: "POST" })
     try {
       const res = await syncCarnet(admin);
       if (res.skipped) return { ok: false as const, reason: "Le jeton ClickUp n’est pas encore enregistré dans Lovable." };
-      return { ok: true as const, kept: res.kept, removed: res.removed };
+      return { ok: true as const, kept: res.kept, removed: res.removed, photoErrors: res.photoErrors ?? [] };
     } catch (err) {
       return { ok: false as const, reason: `La copie a échoué : ${String(err instanceof Error ? err.message : err).slice(0, 120)}` };
     }

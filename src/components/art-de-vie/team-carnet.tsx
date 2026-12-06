@@ -36,7 +36,7 @@ export function CarnetStatus() {
     setBusy(true); setMessage(null);
     try {
       const r = await sync();
-      setMessage(r.ok ? `${r.kept} adresse(s) visibles des membres${r.removed ? `, ${r.removed} retirée(s)` : ""}.` : r.reason);
+      setMessage(r.ok ? `${r.kept} adresse(s) visibles des membres${r.removed ? `, ${r.removed} retirée(s)` : ""}.${r.photoErrors.length ? ` Photos non copiées : ${r.photoErrors.join(" ; ")}` : ""}` : r.reason);
       await qc.invalidateQueries({ queryKey: ["admin", "carnet"] });
       await qc.invalidateQueries({ queryKey: ["admin", "addresses"] });
       await qc.invalidateQueries({ queryKey: ["addresses"] });
