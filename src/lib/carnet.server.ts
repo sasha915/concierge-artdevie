@@ -35,15 +35,30 @@ async function carnetTasks(): Promise<CuTask[]> {
   return all;
 }
 
+/** Reconnaît une image à ses premiers octets (ClickUp ne renvoie pas toujours le bon type). */
+export function sniffImageType(bytes: Uint8Array): string | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
+  const riff = String.fromCharCode(...bytes.slice(0, 4));
+  const webp = String.fromCharCode(...bytes.slice(8, 12));
+  return riff === "RIFF" && webp === "WEBP" ? "image/webp" : null;
+}
+
 async function downloadPhoto(url: string): Promise<{ bytes: Uint8Array; type: string } | null> {
-  // Les pièces jointes ClickUp se lisent d'ordinaire sans en-tête ; le jeton sert de repli.
-  for (const headers of [{}, { Authorization: token() ?? "" }]) {
-    const res = await fetch(url, { headers });
-    if (!res.ok) continue;
-    const type = (res.headers.get("content-type") ?? "").split(";")[0]!.trim();
-    if (!/^image\/(jpeg|png|webp)$/.test(type)) return null;
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    return bytes.byteLength > 0 && bytes.byteLength <= MAX_PHOTO_BYTES ? { bytes, type } : null;
+  // Les pièces jointes ClickUp sont protégées : sans jeton, elles renvoient vers une page de connexion.
+  // On essaie donc d'abord avec le jeton, et on n'accepte que de vraies images.
+  const t = token() ?? "";
+  for (const headers of [{ Authorization: t }, { Authorization: `Bearer ${t}` }, {}]) {
+    try {
+      const res = await fetch(url, { headers, redirect: headers.Authorization ? "follow" : "manual" });
+      if (!res.ok) continue;
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      if (bytes.byteLength === 0 || bytes.byteLength > MAX_PHOTO_BYTES) continue;
+      const type = sniffImageType(bytes);
+      if (type) return { bytes, type };
+    } catch {
+      // essai suivant
+    }
   }
   return null;
 }
