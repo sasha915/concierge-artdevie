@@ -22,6 +22,7 @@ export type Database = {
           clickup_task_id: string
           created_at: string
           id: string
+          instagram: string | null
           latitude: number | null
           longitude: number | null
           name: string
@@ -43,6 +44,7 @@ export type Database = {
           clickup_task_id: string
           created_at?: string
           id?: string
+          instagram?: string | null
           latitude?: number | null
           longitude?: number | null
           name: string
@@ -63,6 +65,7 @@ export type Database = {
           clickup_task_id?: string
           created_at?: string
           id?: string
+          instagram?: string | null
           latitude?: number | null
           longitude?: number | null
           name?: string
