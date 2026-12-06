@@ -276,3 +276,30 @@ export async function listPrestataires(): Promise<TeamPrestataire[] | null> {
   const tasks = await carnetTasks(PRESTATAIRES.listId);
   return tasks.map(prestataireValues).sort((a, b) => a.name.localeCompare(b.name, "fr"));
 }
+
+/**
+ * Copie immédiate (6 décembre) : enregistre auprès de ClickUp un webhook sur le dossier Carnet, qui appelle
+ * /api/public/carnet-webhook à chaque modification de tâche. Un webhook précédent est remplacé. Le secret de
+ * signature renvoyé par ClickUp est gardé dans public.carnet_webhook (clé de service seulement).
+ */
+export async function enableCarnetWebhook(admin: any, endpointBase: string): Promise<{ id: string; endpoint: string }> {
+  const { CARNET_WEBHOOK_EVENTS } = await import("./carnet-webhook-rules");
+  const list = await cu<{ folder?: { id?: string } }>(`/list/${CARNET.listId}`);
+  const folderId = list.folder?.id;
+  if (!folderId) throw new Error("dossier Carnet introuvable");
+  const { data: before } = await admin.from("carnet_webhook").select("clickup_webhook_id").eq("id", 1).maybeSingle();
+  if (before?.clickup_webhook_id) {
+    try { await cu(`/webhook/${before.clickup_webhook_id}`, { method: "DELETE" }); } catch { /* déjà supprimé */ }
+  }
+  const endpoint = `${endpointBase.replace(/\/$/, "")}/api/public/carnet-webhook`;
+  const created = await cu<{ id: string; webhook?: { id?: string; secret?: string } }>(`/team/90151723327/webhook`, {
+    method: "POST",
+    body: { endpoint, events: [...CARNET_WEBHOOK_EVENTS], folder_id: Number(folderId) },
+  });
+  const id = created.webhook?.id ?? created.id;
+  const secret = created.webhook?.secret;
+  if (!id || !secret) throw new Error("réponse ClickUp incomplète");
+  const { error } = await admin.from("carnet_webhook").upsert({ id: 1, clickup_webhook_id: id, secret, endpoint, pending_since: new Date().toISOString() }, { onConflict: "id" });
+  if (error) throw new Error(error.message);
+  return { id, endpoint };
+}

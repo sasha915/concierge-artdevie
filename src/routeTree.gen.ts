@@ -44,6 +44,7 @@ import { Route as AuthenticatedMembershipPreferencesRouteImport } from './routes
 import { Route as AuthenticatedMembershipProchesRouteImport } from './routes/_authenticated/membership.proches'
 import { Route as AuthenticatedMembershipReleveRouteImport } from './routes/_authenticated/membership.releve'
 import { Route as ApiPublicCarnetSyncRouteImport } from './routes/api/public/carnet-sync'
+import { Route as ApiPublicCarnetWebhookRouteImport } from './routes/api/public/carnet-webhook'
 import { Route as ApiPublicClickupSyncRouteImport } from './routes/api/public/clickup-sync'
 import { Route as ApiPublicMollieWebhookRouteImport } from './routes/api/public/mollie-webhook'
 import { Route as ApiPublicNotifyConciergeRouteImport } from './routes/api/public/notify-concierge'
@@ -255,6 +256,11 @@ const ApiPublicCarnetSyncRoute = ApiPublicCarnetSyncRouteImport.update({
   path: '/api/public/carnet-sync',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCarnetWebhookRoute = ApiPublicCarnetWebhookRouteImport.update({
+  id: '/api/public/carnet-webhook',
+  path: '/api/public/carnet-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicClickupSyncRoute = ApiPublicClickupSyncRouteImport.update({
   id: '/api/public/clickup-sync',
   path: '/api/public/clickup-sync',
@@ -344,6 +350,7 @@ export interface FileRoutesByFullPath {
   '/membership/proches': typeof AuthenticatedMembershipProchesRoute
   '/membership/releve': typeof AuthenticatedMembershipReleveRoute
   '/api/public/carnet-sync': typeof ApiPublicCarnetSyncRoute
+  '/api/public/carnet-webhook': typeof ApiPublicCarnetWebhookRoute
   '/api/public/clickup-sync': typeof ApiPublicClickupSyncRoute
   '/api/public/mollie-webhook': typeof ApiPublicMollieWebhookRoute
   '/api/public/notify-concierge': typeof ApiPublicNotifyConciergeRoute
@@ -389,6 +396,7 @@ export interface FileRoutesByTo {
   '/membership/proches': typeof AuthenticatedMembershipProchesRoute
   '/membership/releve': typeof AuthenticatedMembershipReleveRoute
   '/api/public/carnet-sync': typeof ApiPublicCarnetSyncRoute
+  '/api/public/carnet-webhook': typeof ApiPublicCarnetWebhookRoute
   '/api/public/clickup-sync': typeof ApiPublicClickupSyncRoute
   '/api/public/mollie-webhook': typeof ApiPublicMollieWebhookRoute
   '/api/public/notify-concierge': typeof ApiPublicNotifyConciergeRoute
@@ -437,6 +445,7 @@ export interface FileRoutesById {
   '/_authenticated/membership/proches': typeof AuthenticatedMembershipProchesRoute
   '/_authenticated/membership/releve': typeof AuthenticatedMembershipReleveRoute
   '/api/public/carnet-sync': typeof ApiPublicCarnetSyncRoute
+  '/api/public/carnet-webhook': typeof ApiPublicCarnetWebhookRoute
   '/api/public/clickup-sync': typeof ApiPublicClickupSyncRoute
   '/api/public/mollie-webhook': typeof ApiPublicMollieWebhookRoute
   '/api/public/notify-concierge': typeof ApiPublicNotifyConciergeRoute
@@ -485,6 +494,7 @@ export interface FileRouteTypes {
     | '/membership/proches'
     | '/membership/releve'
     | '/api/public/carnet-sync'
+    | '/api/public/carnet-webhook'
     | '/api/public/clickup-sync'
     | '/api/public/mollie-webhook'
     | '/api/public/notify-concierge'
@@ -530,6 +540,7 @@ export interface FileRouteTypes {
     | '/membership/proches'
     | '/membership/releve'
     | '/api/public/carnet-sync'
+    | '/api/public/carnet-webhook'
     | '/api/public/clickup-sync'
     | '/api/public/mollie-webhook'
     | '/api/public/notify-concierge'
@@ -577,6 +588,7 @@ export interface FileRouteTypes {
     | '/_authenticated/membership/proches'
     | '/_authenticated/membership/releve'
     | '/api/public/carnet-sync'
+    | '/api/public/carnet-webhook'
     | '/api/public/clickup-sync'
     | '/api/public/mollie-webhook'
     | '/api/public/notify-concierge'
@@ -599,6 +611,7 @@ export interface RootRouteChildren {
   ConnexionRoute: typeof ConnexionRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicCarnetSyncRoute: typeof ApiPublicCarnetSyncRoute
+  ApiPublicCarnetWebhookRoute: typeof ApiPublicCarnetWebhookRoute
   ApiPublicClickupSyncRoute: typeof ApiPublicClickupSyncRoute
   ApiPublicMollieWebhookRoute: typeof ApiPublicMollieWebhookRoute
   ApiPublicNotifyConciergeRoute: typeof ApiPublicNotifyConciergeRoute
@@ -851,6 +864,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCarnetSyncRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/carnet-webhook': {
+      id: '/api/public/carnet-webhook'
+      path: '/api/public/carnet-webhook'
+      fullPath: '/api/public/carnet-webhook'
+      preLoaderRoute: typeof ApiPublicCarnetWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/clickup-sync': {
       id: '/api/public/clickup-sync'
       path: '/api/public/clickup-sync'
@@ -1032,6 +1052,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConnexionRoute: ConnexionRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicCarnetSyncRoute: ApiPublicCarnetSyncRoute,
+  ApiPublicCarnetWebhookRoute: ApiPublicCarnetWebhookRoute,
   ApiPublicClickupSyncRoute: ApiPublicClickupSyncRoute,
   ApiPublicMollieWebhookRoute: ApiPublicMollieWebhookRoute,
   ApiPublicNotifyConciergeRoute: ApiPublicNotifyConciergeRoute,

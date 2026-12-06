@@ -7,7 +7,7 @@ import { ChipCount, chipClass, segmentClass, segmentGroupClass } from "./chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressPhoto } from "@/data/art-de-vie";
 import { CLICKUP_PRESTATAIRES_URL, clickupTaskUrl, teamAddressesQuery, teamExperiencesQuery, teamPrestatairesQuery, teamRoleQuery } from "@/lib/admin-queries";
-import { getCarnetStatus, syncCarnetNow, type TeamAddress, type TeamExperience } from "@/lib/admin.functions";
+import { enableCarnetInstantCopy, getCarnetStatus, syncCarnetNow, type TeamAddress, type TeamExperience } from "@/lib/admin.functions";
 import { REQUEST_CATEGORIES, currentCategory } from "@/lib/request-categories";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +33,16 @@ export function CarnetStatus() {
   const { data, isError, refetch } = useQuery({ queryKey: ["admin", "carnet"], queryFn: () => status() });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const enableInstant = useServerFn(enableCarnetInstantCopy);
+  async function activate() {
+    setBusy(true); setMessage(null);
+    try {
+      const r = await enableInstant();
+      setMessage(r.ok ? "Copie immédiate activée : chaque modification du dossier Carnet dans ClickUp arrive dans l’application dans la minute." : r.reason);
+      await qc.invalidateQueries({ queryKey: ["admin", "carnet"] });
+    } catch { setMessage("La copie immédiate n’a pas pu être activée."); }
+    finally { setBusy(false); }
+  }
   async function run() {
     setBusy(true); setMessage(null);
     try {
@@ -55,14 +65,20 @@ export function CarnetStatus() {
         {isError ? <>État du carnet indisponible. <button type="button" onClick={() => void refetch()} className="underline">Réessayer</button></> : data ? `${data.count} adresse(s)${data.experiences !== null ? ` et ${data.experiences} expérience(s)` : ""} visibles des membres` : "…"}
       </p>
       <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
-        Tenu dans ClickUp (Conciergerie › Carnet) : les adresses « recommandé » et les expériences « prête », « proposée » ou « vendue » cochées « Visible membres » et les offres « publiée » apparaissent, copiées chaque heure. La liste Prestataires reste interne.
+        Tenu dans ClickUp (Conciergerie › Carnet) : les adresses « recommandé » et les expériences « prête », « proposée » ou « vendue » cochées « Visible membres » et les offres « publiée » apparaissent{data?.instant ? ", copiées dans la minute qui suit chaque modification (et chaque heure par sécurité)" : ", copiées chaque heure"}. La liste Prestataires reste interne.
+        {data?.instant ? ` Copie immédiate active${data.instant.lastEventAt ? ` ; dernier changement reçu le ${new Date(data.instant.lastEventAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}` : ""}.` : ""}
         {last ? ` Dernière copie : ${new Date(last.started_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}${last.error ? ` (échec : ${last.error})` : ""}.` : ""}
       </p>
       {message && <p role="status" className="mt-2 text-[12px] text-primary">{message}</p>}
     </div>
-    {role === "admin" && <button type="button" disabled={busy} onClick={() => void run()} className="h-11 rounded-full bg-primary px-5 text-[13px] font-medium text-primary-foreground disabled:opacity-60">
-      {busy ? "Copie en cours…" : "Copier maintenant"}
-    </button>}
+    {role === "admin" && <div className="flex flex-wrap gap-2">
+      {data && !data.instant && <button type="button" disabled={busy} onClick={() => void activate()} className="h-11 rounded-full border border-primary px-5 text-[13px] font-medium text-primary disabled:opacity-60">
+        Activer la copie immédiate
+      </button>}
+      <button type="button" disabled={busy} onClick={() => void run()} className="h-11 rounded-full bg-primary px-5 text-[13px] font-medium text-primary-foreground disabled:opacity-60">
+        {busy ? "Copie en cours…" : "Copier maintenant"}
+      </button>
+    </div>}
   </section>;
 }
 

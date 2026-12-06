@@ -1879,11 +1879,29 @@ export const getCarnetStatus = createServerFn({ method: "GET" })
       // Migration 0044 : sans la table, aucune expérience n'est comptée.
       carnetClient(admin).from("experiences").select("id", { count: "exact", head: true }),
     ]);
+    // Migration 0050 : sans la table, la copie immédiate est simplement indiquée comme inactive.
+    const { data: hook } = await (admin as any).from("carnet_webhook").select("clickup_webhook_id, last_event_at").eq("id", 1).maybeSingle();
     return {
       count: count ?? 0,
       experiences: experiences.error ? null : experiences.count ?? 0,
       lastRun: (run ?? null) as { started_at: string; finished_at: string | null; kept: number | null; removed: number | null; error: string | null } | null,
+      instant: hook?.clickup_webhook_id ? { lastEventAt: (hook.last_event_at as string | null) ?? null } : null,
     };
+  });
+
+/** Copie immédiate du carnet (6 décembre) : branche ClickUp sur l'application ; réservé aux administrateurs. */
+export const enableCarnetInstantCopy = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const admin = await assertAdmin(context as Ctx);
+    const { enableCarnetWebhook } = await import("./carnet.server");
+    const { webhookBase } = await import("./mollie.server");
+    try {
+      const r = await enableCarnetWebhook(admin, webhookBase(getRequest()));
+      return { ok: true as const, endpoint: r.endpoint };
+    } catch (err) {
+      return { ok: false as const, reason: `La copie immédiate n’a pas pu être activée : ${String(err instanceof Error ? err.message : err).slice(0, 120)}` };
+    }
   });
 
 export type TeamAddress = {
