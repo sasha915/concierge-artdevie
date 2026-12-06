@@ -4,7 +4,7 @@ import { currentCategory } from "@/lib/request-categories";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { AdminShell } from "@/components/art-de-vie/admin-shell";
+import { AdminShell, TeamLoadError } from "@/components/art-de-vie/admin-shell";
 import { TeamCatalogTabs } from "@/components/art-de-vie/team-carnet";
 import { Title } from "@/components/art-de-vie/v3";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ const empty: OfferInput = { title: "", partner: "", category: "Tables", place: "
 
 function Page() {
   const qc = useQueryClient();
-  const { data: offers = [], isLoading } = useQuery(adminOffersQuery);
+  const { data: offers = [], isLoading, isError, refetch } = useQuery(adminOffersQuery);
   const publish = useServerFn(setOfferPublished);
   const [editing, setEditing] = useState<AdminOffer | "new" | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -62,6 +62,7 @@ function Page() {
     <div className="grid min-w-0 gap-6 lg:grid-cols-12">
     <div className="min-w-0 lg:col-span-8">
     {isLoading ? <div className="grid gap-4 sm:grid-cols-2"><Skeleton className="h-72 rounded-[24px] bg-primary/10" /><Skeleton className="h-72 rounded-[28px] bg-primary/10" /></div>
+      : isError ? <TeamLoadError onRetry={() => void refetch()} />
       : offers.length === 0 ? <p className="team-panel rounded-[28px] p-6 text-[14px] text-muted-foreground">Aucune offre pour le moment.</p>
       : <ul className="grid min-w-0 gap-4 sm:grid-cols-2">
         {offers.map((o) => {

@@ -339,6 +339,10 @@
   border: 1px solid var(--border);
   color: var(--foreground);
 }
+.team-theme select option {
+  background: var(--background);
+  color: var(--foreground);
+}
 /* Bloc beige de l'interface équipe (formulaires de création, maquette V4) : palette inversée. */
 .team-theme .team-beige {
   --background: oklch(0.944 0.013 102);

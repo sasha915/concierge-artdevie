@@ -130,7 +130,7 @@ function Page() {
           </div>
           {addresses.length > 0 && <div className="mt-5">
             <label htmlFor="adr" className="eyebrow team-mention text-[10px]">Adresse du carnet (facultatif)</label>
-            <select id="adr" value={addressId} onChange={(e) => { const id = e.target.value; setAddressId(id); const a = addresses.find((x) => x.id === id); if (a && !title.trim()) setTitle(a.name); }} className={`${select} mt-2`}>
+            <select id="adr" value={addressId} onChange={(e) => { const id = e.target.value; const prev = addresses.find((x) => x.id === addressId); setAddressId(id); const a = addresses.find((x) => x.id === id); if (a && (!title.trim() || (prev && title === prev.name))) setTitle(a.name); }} className={`${select} mt-2`}>
               <option value="">Aucune adresse précise</option>
               {addresses.map((a) => <option key={a.id} value={a.id}>{a.name}{a.city ? ` · ${a.city}` : ""}</option>)}
             </select>

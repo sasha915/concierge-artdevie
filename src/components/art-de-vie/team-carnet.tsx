@@ -29,7 +29,7 @@ export function CarnetStatus() {
   const { data: role = null } = useQuery(teamRoleQuery);
   const status = useServerFn(getCarnetStatus);
   const sync = useServerFn(syncCarnetNow);
-  const { data } = useQuery({ queryKey: ["admin", "carnet"], queryFn: () => status() });
+  const { data, isError, refetch } = useQuery({ queryKey: ["admin", "carnet"], queryFn: () => status() });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   async function run() {
@@ -46,7 +46,9 @@ export function CarnetStatus() {
   const last = data?.lastRun;
   return <section className="team-panel flex flex-wrap items-center justify-between gap-4 rounded-[28px] p-5">
     <div className="min-w-0">
-      <p className="text-[14px] text-primary">{data ? `${data.count} adresse(s) visibles des membres` : "…"}</p>
+      <p className="text-[14px] text-primary">
+        {isError ? <>État du carnet indisponible. <button type="button" onClick={() => void refetch()} className="underline">Réessayer</button></> : data ? `${data.count} adresse(s) visibles des membres` : "…"}
+      </p>
       <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
         Tenu dans ClickUp (Conciergerie › Carnet d’adresses) : seules les adresses « recommandé » cochées « Visible membres » apparaissent, copiées chaque heure.
         {last ? ` Dernière copie : ${new Date(last.started_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}${last.error ? ` (échec : ${last.error})` : ""}.` : ""}
@@ -90,7 +92,9 @@ export function TeamCarnet() {
         </select>
       </label>}
     </div>
-    <p className="text-[12px] text-muted-foreground">{shown.length} adresse{shown.length > 1 ? "s" : ""} · {withPhoto} sur {addresses.length} avec leur propre photo, les autres avec la photo d’ambiance de la catégorie.</p>
+    <p className="text-[12px] text-muted-foreground">
+      {shown.length} adresse{shown.length > 1 ? "s" : ""} · {withPhoto === addresses.length ? "toutes avec leur propre photo." : `${withPhoto} sur ${addresses.length} avec leur propre photo, les autres avec la photo d’ambiance de la catégorie.`}
+    </p>
     <ul className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {shown.map((a) => <TeamAddressCard key={a.id} address={a} />)}
     </ul>
