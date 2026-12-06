@@ -110,6 +110,7 @@ export type Database = {
           finished_at: string | null
           id: number
           kept: number | null
+          offers: number | null
           removed: number | null
           started_at: string
         }
@@ -120,6 +121,7 @@ export type Database = {
           finished_at?: string | null
           id?: never
           kept?: number | null
+          offers?: number | null
           removed?: number | null
           started_at?: string
         }
@@ -129,6 +131,7 @@ export type Database = {
           finished_at?: string | null
           id?: never
           kept?: number | null
+          offers?: number | null
           removed?: number | null
           started_at?: string
         }
@@ -564,6 +567,7 @@ export type Database = {
         Row: {
           address_id: string | null
           category: string
+          clickup_task_id: string | null
           created_at: string
           ends_on: string | null
           experience_id: string | null
@@ -572,6 +576,7 @@ export type Database = {
           image_key: string
           image_url: string | null
           partner: string
+          photo_source: string | null
           place: string
           promo: string
           published: boolean
@@ -583,6 +588,7 @@ export type Database = {
         Insert: {
           address_id?: string | null
           category: string
+          clickup_task_id?: string | null
           created_at?: string
           ends_on?: string | null
           experience_id?: string | null
@@ -591,6 +597,7 @@ export type Database = {
           image_key?: string
           image_url?: string | null
           partner: string
+          photo_source?: string | null
           place: string
           promo: string
           published?: boolean
@@ -601,6 +608,7 @@ export type Database = {
         Update: {
           address_id?: string | null
           category?: string
+          clickup_task_id?: string | null
           created_at?: string
           ends_on?: string | null
           experience_id?: string | null
@@ -609,6 +617,7 @@ export type Database = {
           image_key?: string
           image_url?: string | null
           partner?: string
+          photo_source?: string | null
           place?: string
           promo?: string
           published?: boolean
