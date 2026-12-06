@@ -344,6 +344,13 @@
       "when": 1796580000000,
       "tag": "0048_formule_club",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796580000001,
+      "tag": "0049_formule_club",
+      "breakpoints": true
     }
   ]
 }
