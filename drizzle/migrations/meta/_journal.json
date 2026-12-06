@@ -309,6 +309,13 @@
       "when": 1796518000000,
       "tag": "0043_carnet_instagram",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796522000000,
+      "tag": "0044_carnet_experiences",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ExternalLink, Instagram, MapPin } from "lucide-react";
 import { AppShell, TopBar } from "@/components/art-de-vie/app-shell";
 import { EmptyState, ErrorState, Photo } from "@/components/art-de-vie/cards";
-import { presentationOf } from "@/components/art-de-vie/carnet";
+import { OfferOnFiche, presentationOf } from "@/components/art-de-vie/carnet";
 import { PillAction } from "@/components/art-de-vie/v3";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,6 +77,7 @@ function Page() {
               <p className="mt-4 whitespace-pre-line text-[16px] leading-7 lg:text-[17px]">{text}</p>
             </section>
           )}
+          <OfferOnFiche addressId={a.id} />
           {tags.length > 0 && (
             <ul className="mt-3 flex flex-wrap gap-2" aria-label={t("Spécialités et occasions")}>
               {tags.map((tag) => (

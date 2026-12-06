@@ -21,6 +21,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminAdressesRouteImport } from './routes/_authenticated/admin.adresses'
 import { Route as AuthenticatedAdminAgendaRouteImport } from './routes/_authenticated/admin.agenda'
 import { Route as AuthenticatedAdminEquipeRouteImport } from './routes/_authenticated/admin.equipe'
+import { Route as AuthenticatedAdminExperiencesRouteImport } from './routes/_authenticated/admin.experiences'
 import { Route as AuthenticatedAdminOffresRouteImport } from './routes/_authenticated/admin.offres'
 import { Route as AuthenticatedAdminParrainagesRouteImport } from './routes/_authenticated/admin.parrainages'
 import { Route as AuthenticatedAdminReponsesTypesRouteImport } from './routes/_authenticated/admin.reponses-types'
@@ -30,6 +31,8 @@ import { Route as AuthenticatedDemandesIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedDemandesRequestIdRouteImport } from './routes/_authenticated/demandes.$requestId'
 import { Route as AuthenticatedDemandesNouvelleRouteImport } from './routes/_authenticated/demandes.nouvelle'
 import { Route as AuthenticatedDemandesRecurrentesRouteImport } from './routes/_authenticated/demandes.recurrentes'
+import { Route as AuthenticatedExperiencesIndexRouteImport } from './routes/_authenticated/experiences.index'
+import { Route as AuthenticatedExperiencesExperienceIdRouteImport } from './routes/_authenticated/experiences.$experienceId'
 import { Route as AuthenticatedMembershipIndexRouteImport } from './routes/_authenticated/membership.index'
 import { Route as AuthenticatedMembershipFacturesRouteImport } from './routes/_authenticated/membership.factures'
 import { Route as AuthenticatedMembershipHistoriqueRouteImport } from './routes/_authenticated/membership.historique'
@@ -114,6 +117,12 @@ const AuthenticatedAdminEquipeRoute =
     path: '/equipe',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminExperiencesRoute =
+  AuthenticatedAdminExperiencesRouteImport.update({
+    id: '/experiences',
+    path: '/experiences',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminOffresRoute =
   AuthenticatedAdminOffresRouteImport.update({
     id: '/offres',
@@ -166,6 +175,18 @@ const AuthenticatedDemandesRecurrentesRoute =
   AuthenticatedDemandesRecurrentesRouteImport.update({
     id: '/demandes/recurrentes',
     path: '/demandes/recurrentes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedExperiencesIndexRoute =
+  AuthenticatedExperiencesIndexRouteImport.update({
+    id: '/experiences/',
+    path: '/experiences/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedExperiencesExperienceIdRoute =
+  AuthenticatedExperiencesExperienceIdRouteImport.update({
+    id: '/experiences/$experienceId',
+    path: '/experiences/$experienceId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedMembershipIndexRoute =
@@ -297,6 +318,7 @@ export interface FileRoutesByFullPath {
   '/admin/adresses': typeof AuthenticatedAdminAdressesRoute
   '/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/admin/equipe': typeof AuthenticatedAdminEquipeRoute
+  '/admin/experiences': typeof AuthenticatedAdminExperiencesRoute
   '/admin/offres': typeof AuthenticatedAdminOffresRoute
   '/admin/parrainages': typeof AuthenticatedAdminParrainagesRoute
   '/admin/reponses-types': typeof AuthenticatedAdminReponsesTypesRoute
@@ -304,6 +326,7 @@ export interface FileRoutesByFullPath {
   '/demandes/$requestId': typeof AuthenticatedDemandesRequestIdRoute
   '/demandes/nouvelle': typeof AuthenticatedDemandesNouvelleRoute
   '/demandes/recurrentes': typeof AuthenticatedDemandesRecurrentesRoute
+  '/experiences/$experienceId': typeof AuthenticatedExperiencesExperienceIdRoute
   '/membership/factures': typeof AuthenticatedMembershipFacturesRoute
   '/membership/historique': typeof AuthenticatedMembershipHistoriqueRoute
   '/membership/informations': typeof AuthenticatedMembershipInformationsRoute
@@ -319,6 +342,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/adresses/': typeof AuthenticatedAdressesIndexRoute
   '/demandes/': typeof AuthenticatedDemandesIndexRoute
+  '/experiences/': typeof AuthenticatedExperiencesIndexRoute
   '/membership/': typeof AuthenticatedMembershipIndexRoute
   '/admin/demandes/$requestId': typeof AuthenticatedAdminDemandesRequestIdRoute
   '/admin/demandes/nouvelle': typeof AuthenticatedAdminDemandesNouvelleRoute
@@ -338,6 +362,7 @@ export interface FileRoutesByTo {
   '/admin/adresses': typeof AuthenticatedAdminAdressesRoute
   '/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/admin/equipe': typeof AuthenticatedAdminEquipeRoute
+  '/admin/experiences': typeof AuthenticatedAdminExperiencesRoute
   '/admin/offres': typeof AuthenticatedAdminOffresRoute
   '/admin/parrainages': typeof AuthenticatedAdminParrainagesRoute
   '/admin/reponses-types': typeof AuthenticatedAdminReponsesTypesRoute
@@ -345,6 +370,7 @@ export interface FileRoutesByTo {
   '/demandes/$requestId': typeof AuthenticatedDemandesRequestIdRoute
   '/demandes/nouvelle': typeof AuthenticatedDemandesNouvelleRoute
   '/demandes/recurrentes': typeof AuthenticatedDemandesRecurrentesRoute
+  '/experiences/$experienceId': typeof AuthenticatedExperiencesExperienceIdRoute
   '/membership/factures': typeof AuthenticatedMembershipFacturesRoute
   '/membership/historique': typeof AuthenticatedMembershipHistoriqueRoute
   '/membership/informations': typeof AuthenticatedMembershipInformationsRoute
@@ -360,6 +386,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/adresses': typeof AuthenticatedAdressesIndexRoute
   '/demandes': typeof AuthenticatedDemandesIndexRoute
+  '/experiences': typeof AuthenticatedExperiencesIndexRoute
   '/membership': typeof AuthenticatedMembershipIndexRoute
   '/admin/demandes/$requestId': typeof AuthenticatedAdminDemandesRequestIdRoute
   '/admin/demandes/nouvelle': typeof AuthenticatedAdminDemandesNouvelleRoute
@@ -382,6 +409,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/adresses': typeof AuthenticatedAdminAdressesRoute
   '/_authenticated/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/_authenticated/admin/equipe': typeof AuthenticatedAdminEquipeRoute
+  '/_authenticated/admin/experiences': typeof AuthenticatedAdminExperiencesRoute
   '/_authenticated/admin/offres': typeof AuthenticatedAdminOffresRoute
   '/_authenticated/admin/parrainages': typeof AuthenticatedAdminParrainagesRoute
   '/_authenticated/admin/reponses-types': typeof AuthenticatedAdminReponsesTypesRoute
@@ -389,6 +417,7 @@ export interface FileRoutesById {
   '/_authenticated/demandes/$requestId': typeof AuthenticatedDemandesRequestIdRoute
   '/_authenticated/demandes/nouvelle': typeof AuthenticatedDemandesNouvelleRoute
   '/_authenticated/demandes/recurrentes': typeof AuthenticatedDemandesRecurrentesRoute
+  '/_authenticated/experiences/$experienceId': typeof AuthenticatedExperiencesExperienceIdRoute
   '/_authenticated/membership/factures': typeof AuthenticatedMembershipFacturesRoute
   '/_authenticated/membership/historique': typeof AuthenticatedMembershipHistoriqueRoute
   '/_authenticated/membership/informations': typeof AuthenticatedMembershipInformationsRoute
@@ -404,6 +433,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/adresses/': typeof AuthenticatedAdressesIndexRoute
   '/_authenticated/demandes/': typeof AuthenticatedDemandesIndexRoute
+  '/_authenticated/experiences/': typeof AuthenticatedExperiencesIndexRoute
   '/_authenticated/membership/': typeof AuthenticatedMembershipIndexRoute
   '/_authenticated/admin/demandes/$requestId': typeof AuthenticatedAdminDemandesRequestIdRoute
   '/_authenticated/admin/demandes/nouvelle': typeof AuthenticatedAdminDemandesNouvelleRoute
@@ -426,6 +456,7 @@ export interface FileRouteTypes {
     | '/admin/adresses'
     | '/admin/agenda'
     | '/admin/equipe'
+    | '/admin/experiences'
     | '/admin/offres'
     | '/admin/parrainages'
     | '/admin/reponses-types'
@@ -433,6 +464,7 @@ export interface FileRouteTypes {
     | '/demandes/$requestId'
     | '/demandes/nouvelle'
     | '/demandes/recurrentes'
+    | '/experiences/$experienceId'
     | '/membership/factures'
     | '/membership/historique'
     | '/membership/informations'
@@ -448,6 +480,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/adresses/'
     | '/demandes/'
+    | '/experiences/'
     | '/membership/'
     | '/admin/demandes/$requestId'
     | '/admin/demandes/nouvelle'
@@ -467,6 +500,7 @@ export interface FileRouteTypes {
     | '/admin/adresses'
     | '/admin/agenda'
     | '/admin/equipe'
+    | '/admin/experiences'
     | '/admin/offres'
     | '/admin/parrainages'
     | '/admin/reponses-types'
@@ -474,6 +508,7 @@ export interface FileRouteTypes {
     | '/demandes/$requestId'
     | '/demandes/nouvelle'
     | '/demandes/recurrentes'
+    | '/experiences/$experienceId'
     | '/membership/factures'
     | '/membership/historique'
     | '/membership/informations'
@@ -489,6 +524,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/adresses'
     | '/demandes'
+    | '/experiences'
     | '/membership'
     | '/admin/demandes/$requestId'
     | '/admin/demandes/nouvelle'
@@ -510,6 +546,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/adresses'
     | '/_authenticated/admin/agenda'
     | '/_authenticated/admin/equipe'
+    | '/_authenticated/admin/experiences'
     | '/_authenticated/admin/offres'
     | '/_authenticated/admin/parrainages'
     | '/_authenticated/admin/reponses-types'
@@ -517,6 +554,7 @@ export interface FileRouteTypes {
     | '/_authenticated/demandes/$requestId'
     | '/_authenticated/demandes/nouvelle'
     | '/_authenticated/demandes/recurrentes'
+    | '/_authenticated/experiences/$experienceId'
     | '/_authenticated/membership/factures'
     | '/_authenticated/membership/historique'
     | '/_authenticated/membership/informations'
@@ -532,6 +570,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/'
     | '/_authenticated/adresses/'
     | '/_authenticated/demandes/'
+    | '/_authenticated/experiences/'
     | '/_authenticated/membership/'
     | '/_authenticated/admin/demandes/$requestId'
     | '/_authenticated/admin/demandes/nouvelle'
@@ -638,6 +677,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminEquipeRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/experiences': {
+      id: '/_authenticated/admin/experiences'
+      path: '/experiences'
+      fullPath: '/admin/experiences'
+      preLoaderRoute: typeof AuthenticatedAdminExperiencesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/offres': {
       id: '/_authenticated/admin/offres'
       path: '/offres'
@@ -699,6 +745,20 @@ declare module '@tanstack/react-router' {
       path: '/demandes/recurrentes'
       fullPath: '/demandes/recurrentes'
       preLoaderRoute: typeof AuthenticatedDemandesRecurrentesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/experiences/': {
+      id: '/_authenticated/experiences/'
+      path: '/experiences'
+      fullPath: '/experiences/'
+      preLoaderRoute: typeof AuthenticatedExperiencesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/experiences/$experienceId': {
+      id: '/_authenticated/experiences/$experienceId'
+      path: '/experiences/$experienceId'
+      fullPath: '/experiences/$experienceId'
+      preLoaderRoute: typeof AuthenticatedExperiencesExperienceIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/membership/': {
@@ -848,6 +908,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAdressesRoute: typeof AuthenticatedAdminAdressesRoute
   AuthenticatedAdminAgendaRoute: typeof AuthenticatedAdminAgendaRoute
   AuthenticatedAdminEquipeRoute: typeof AuthenticatedAdminEquipeRoute
+  AuthenticatedAdminExperiencesRoute: typeof AuthenticatedAdminExperiencesRoute
   AuthenticatedAdminOffresRoute: typeof AuthenticatedAdminOffresRoute
   AuthenticatedAdminParrainagesRoute: typeof AuthenticatedAdminParrainagesRoute
   AuthenticatedAdminReponsesTypesRoute: typeof AuthenticatedAdminReponsesTypesRoute
@@ -863,6 +924,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAdressesRoute: AuthenticatedAdminAdressesRoute,
   AuthenticatedAdminAgendaRoute: AuthenticatedAdminAgendaRoute,
   AuthenticatedAdminEquipeRoute: AuthenticatedAdminEquipeRoute,
+  AuthenticatedAdminExperiencesRoute: AuthenticatedAdminExperiencesRoute,
   AuthenticatedAdminOffresRoute: AuthenticatedAdminOffresRoute,
   AuthenticatedAdminParrainagesRoute: AuthenticatedAdminParrainagesRoute,
   AuthenticatedAdminReponsesTypesRoute: AuthenticatedAdminReponsesTypesRoute,
@@ -890,6 +952,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDemandesRequestIdRoute: typeof AuthenticatedDemandesRequestIdRoute
   AuthenticatedDemandesNouvelleRoute: typeof AuthenticatedDemandesNouvelleRoute
   AuthenticatedDemandesRecurrentesRoute: typeof AuthenticatedDemandesRecurrentesRoute
+  AuthenticatedExperiencesExperienceIdRoute: typeof AuthenticatedExperiencesExperienceIdRoute
   AuthenticatedMembershipFacturesRoute: typeof AuthenticatedMembershipFacturesRoute
   AuthenticatedMembershipHistoriqueRoute: typeof AuthenticatedMembershipHistoriqueRoute
   AuthenticatedMembershipInformationsRoute: typeof AuthenticatedMembershipInformationsRoute
@@ -900,6 +963,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMembershipReleveRoute: typeof AuthenticatedMembershipReleveRoute
   AuthenticatedAdressesIndexRoute: typeof AuthenticatedAdressesIndexRoute
   AuthenticatedDemandesIndexRoute: typeof AuthenticatedDemandesIndexRoute
+  AuthenticatedExperiencesIndexRoute: typeof AuthenticatedExperiencesIndexRoute
   AuthenticatedMembershipIndexRoute: typeof AuthenticatedMembershipIndexRoute
   AuthenticatedDemandesRequestIdModifierRoute: typeof AuthenticatedDemandesRequestIdModifierRoute
   AuthenticatedDemandesRequestIdPropositionRoute: typeof AuthenticatedDemandesRequestIdPropositionRoute
@@ -915,6 +979,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDemandesRequestIdRoute: AuthenticatedDemandesRequestIdRoute,
   AuthenticatedDemandesNouvelleRoute: AuthenticatedDemandesNouvelleRoute,
   AuthenticatedDemandesRecurrentesRoute: AuthenticatedDemandesRecurrentesRoute,
+  AuthenticatedExperiencesExperienceIdRoute:
+    AuthenticatedExperiencesExperienceIdRoute,
   AuthenticatedMembershipFacturesRoute: AuthenticatedMembershipFacturesRoute,
   AuthenticatedMembershipHistoriqueRoute:
     AuthenticatedMembershipHistoriqueRoute,
@@ -928,6 +994,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMembershipReleveRoute: AuthenticatedMembershipReleveRoute,
   AuthenticatedAdressesIndexRoute: AuthenticatedAdressesIndexRoute,
   AuthenticatedDemandesIndexRoute: AuthenticatedDemandesIndexRoute,
+  AuthenticatedExperiencesIndexRoute: AuthenticatedExperiencesIndexRoute,
   AuthenticatedMembershipIndexRoute: AuthenticatedMembershipIndexRoute,
   AuthenticatedDemandesRequestIdModifierRoute:
     AuthenticatedDemandesRequestIdModifierRoute,

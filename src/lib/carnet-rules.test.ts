@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { addressValues, cityFromTimezone, instagramValue, isPublishable, sortForMember, websiteValue, type CuTask } from "./carnet-rules";
+import { addressValues, cityFromTimezone, experienceValues, instagramValue, isExperiencePublishable, isOfferCurrent, isPublishable, sortForMember, websiteValue, type CuTask } from "./carnet-rules";
 
 const options = (names: string[]) => names.map((name, i) => ({ id: `opt-${name}`, name, orderindex: i }));
 
@@ -83,4 +83,61 @@ test("instagram : profil seul, autres sites refusés", () => {
   expect(instagramValue(f("https://www.instagram.com/"))).toBeNull();
   const t = task({ extra: [f("https://www.instagram.com/kinugawaizakaya/")] });
   expect(addressValues(t)!.instagram).toBe("https://www.instagram.com/kinugawaizakaya/");
+});
+
+function experience(over: Partial<{ status: string; visible: unknown }> = {}): CuTask {
+  return {
+    id: "x1",
+    name: " Croisière privée sur la Seine ",
+    status: { status: over.status ?? "prête" },
+    custom_fields: [
+      { id: "c", name: "Catégorie", type: "drop_down", value: 2, type_config: { options: options(["Tables", "Nuits", "Événements"]) } },
+      { id: "v", name: "Visible membres", type: "checkbox", value: over.visible === undefined ? true : over.visible },
+      { id: "vi", name: "Ville", type: "drop_down", value: 0, type_config: { options: options(["Paris"]) } },
+      { id: "d", name: "Durée", type: "short_text", value: "2 heures" },
+      { id: "k", name: "Capacité", type: "short_text", value: "jusqu'à 12 personnes" },
+      { id: "f", name: "Présentation membres FR", type: "text", value: "Paris depuis la Seine." },
+      { id: "r", name: "Réalisée par", type: "list_relationship", value: [{ id: "p1", name: "Marins de Paris" }] },
+      { id: "co", name: "Coût", type: "currency", value: 900 },
+      { id: "pv", name: "Prix de vente", type: "currency", value: 1400 },
+      { id: "fo", name: "Formule", type: "drop_down", value: 0, type_config: { options: options(["À la carte"]) } },
+    ],
+  };
+}
+
+test("expériences : prêtes, visibles et rangées seulement", () => {
+  expect(isExperiencePublishable(experience())).toBe(true);
+  expect(isExperiencePublishable(experience({ status: "proposée" }))).toBe(true);
+  expect(isExperiencePublishable(experience({ status: "idée" }))).toBe(false);
+  expect(isExperiencePublishable(experience({ status: "à chiffrer" }))).toBe(false);
+  expect(isExperiencePublishable(experience({ visible: false }))).toBe(false);
+});
+
+test("expériences : ni prestataire, ni coût, ni prix copiés", () => {
+  const v = experienceValues(experience())!;
+  expect(v).toEqual({
+    clickup_task_id: "x1",
+    name: "Croisière privée sur la Seine",
+    category: "Événements",
+    city: "Paris",
+    address: null,
+    latitude: null,
+    longitude: null,
+    duration: "2 heures",
+    capacity: "jusqu'à 12 personnes",
+    season: null,
+    occasions: [],
+    presentation_fr: "Paris depuis la Seine.",
+    presentation_en: null,
+  });
+  const json = JSON.stringify(v);
+  expect(json).not.toContain("Marins");
+  expect(json).not.toContain("900");
+  expect(json).not.toContain("1400");
+});
+
+test("offres : échues le lendemain de leur date de fin", () => {
+  expect(isOfferCurrent({ ends_on: null }, "2026-12-06")).toBe(true);
+  expect(isOfferCurrent({ ends_on: "2026-12-06" }, "2026-12-06")).toBe(true);
+  expect(isOfferCurrent({ ends_on: "2026-12-05" }, "2026-12-06")).toBe(false);
 });

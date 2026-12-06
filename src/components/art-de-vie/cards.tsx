@@ -268,7 +268,9 @@ export function OfferCard({ offer, compact = false }: { offer: Offer; compact?: 
 
 export function EditorialOfferCard({ offer, variant }: { offer: Offer; variant: "hero" | "tile" | "feature" }) {
   // La demande reprend l'offre et la catégorie de prestation correspondante.
-  const search = { offer: offer.title, category: currentCategory(offer.category), partner: `${offer.partner} · ${offer.place}` };
+  // Offre rattachée à une expérience : le prestataire n'est jamais nommé au membre (6 décembre).
+  const partner = offer.experience_id ? null : offer.partner;
+  const search = { offer: offer.title, category: currentCategory(offer.category), partner: partner ? `${partner} · ${offer.place}` : undefined };
   if (variant === "feature")
     return (
       <Link
@@ -288,7 +290,7 @@ export function EditorialOfferCard({ offer, variant }: { offer: Offer; variant: 
           </span>
           <h2 className="v3-card-title mt-5 text-[32px] lg:text-[clamp(26px,2.8vw,40px)]">{offer.title}</h2>
           <p className="mt-4 text-[14px] leading-6 lg:text-[16px]">
-            {offer.partner} · {offer.place} · {offer.validity}
+            {[partner, offer.place, offer.validity].filter(Boolean).join(" · ")}
           </p>
           <div className="mt-6 flex h-[52px] items-center justify-between rounded-full bg-primary-foreground pl-6 pr-2 text-primary">
             <span className="text-[15px] font-medium">{t("Demander cette offre")}</span>
@@ -330,7 +332,7 @@ export function EditorialOfferCard({ offer, variant }: { offer: Offer; variant: 
           {offer.title}
         </h2>
         <p className="mt-3 text-[13px] leading-5 lg:text-[16px] lg:leading-6">
-          {offer.partner} · {offer.place}
+          {[partner, offer.place].filter(Boolean).join(" · ")}
         </p>
       </div>
     </Link>

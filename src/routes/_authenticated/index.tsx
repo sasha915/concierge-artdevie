@@ -130,19 +130,22 @@ function HomeAddress({ address }: { address: Address }) {
 
 /** L'offre du moment (5 décembre) : une ligne sous les adresses, seulement quand une offre est publiée. */
 function OfferOfTheMoment({ offer }: { offer: Offer }) {
-  return (
-    <Link
-      to="/offres"
-      className="flex items-center justify-between gap-4 rounded-[20px] border border-foreground/16 bg-glass px-5 py-4 text-foreground transition-transform active:scale-[0.99]"
-    >
+  // 6 décembre : l'offre mène à la fiche qu'elle concerne ; sinon à « Nos adresses » (section « En ce moment »).
+  const className = "flex items-center justify-between gap-4 rounded-[20px] border border-foreground/16 bg-glass px-5 py-4 text-foreground transition-transform active:scale-[0.99]";
+  const partner = offer.experience_id ? null : offer.partner;
+  const body = (
+    <>
       <span className="min-w-0">
         <span className="eyebrow block text-[10px] text-muted-foreground">{t("L’offre du moment")}</span>
         <span className="mt-1.5 block truncate text-[17px] leading-tight tracking-[-0.02em]">{offer.title}</span>
-        <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">{offer.partner}</span>
+        {partner && <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">{partner}</span>}
       </span>
       <Ring diagonal={false} className="size-10 shrink-0" />
-    </Link>
+    </>
   );
+  if (offer.address_id) return <Link to="/adresses/$addressId" params={{ addressId: offer.address_id }} className={className}>{body}</Link>;
+  if (offer.experience_id) return <Link to="/experiences/$experienceId" params={{ experienceId: offer.experience_id }} className={className}>{body}</Link>;
+  return <Link to="/adresses" className={className}>{body}</Link>;
 }
 
 /** Rang de liste (ordinateur) : vignette, surtitre, titre, mention, pastille, flèche. */

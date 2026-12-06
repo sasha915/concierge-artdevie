@@ -1,23 +1,95 @@
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { ChipCount, chipClass, segmentClass, segmentGroupClass } from "./chip";
 import { ChevronDown, MapPin } from "lucide-react";
-import { addressPhoto, type Address } from "@/data/art-de-vie";
+import { addressPhoto, experiencePhoto, offerImage, type Address, type Experience, type Offer } from "@/data/art-de-vie";
 import { Photo } from "./cards";
+import { experiencesQuery, offersQuery } from "@/lib/adv-queries";
+import { EXPERIENCES_MIN } from "@/lib/carnet-rules";
+import { currentCategory } from "@/lib/request-categories";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/** Adresses / Offres : deux onglets sous la même entrée « Adresses » du menu, les adresses en premier (5 décembre).
- *  Présentés en sélecteur segmenté pour ne pas se confondre avec les filtres. */
-export function OffersTabs({ active, className }: { active: "offres" | "adresses"; className?: string }) {
+/** Nos adresses / Expériences (6 décembre) : deux onglets sous l'entrée « Adresses » du menu.
+ *  L'onglet « Expériences » n'apparaît qu'à partir de EXPERIENCES_MIN expériences prêtes ; en dessous, aucun onglet.
+ *  Les offres ne sont plus un onglet : elles passent dans « En ce moment » (OffersNow) et sur les fiches. */
+export function CatalogTabs({ active, className }: { active: "adresses" | "experiences" | null; className?: string }) {
+  const { data: experiences = [] } = useQuery(experiencesQuery);
+  if (experiences.length < EXPERIENCES_MIN && active !== "experiences") return null;
   return (
-    <nav aria-label={t("Offres et adresses")} className={cn(segmentGroupClass, "flex w-full md:inline-flex md:w-auto", className)}>
+    <nav aria-label={t("Adresses et expériences")} className={cn(segmentGroupClass, "flex w-full md:inline-flex md:w-auto", className)}>
       <Link to="/adresses" aria-current={active === "adresses" ? "page" : undefined} className={segmentClass(active === "adresses", "flex-1 md:flex-none md:px-6")}>
         {t("Nos adresses")}
       </Link>
-      <Link to="/offres" aria-current={active === "offres" ? "page" : undefined} className={segmentClass(active === "offres", "flex-1 md:flex-none md:px-6")}>
-        {t("Offres privées")}
+      <Link to="/experiences" aria-current={active === "experiences" ? "page" : undefined} className={segmentClass(active === "experiences", "flex-1 md:flex-none md:px-6")}>
+        {t("Expériences")}
       </Link>
     </nav>
+  );
+}
+
+/** Partenaire affiché au membre : jamais pour une offre rattachée à une expérience (le prestataire n'est pas nommé). */
+export function offerPartner(offer: Pick<Offer, "partner" | "experience_id">): string | null {
+  return offer.experience_id ? null : offer.partner || null;
+}
+
+/** Lien d'une offre : la fiche qu'elle concerne, sinon la demande pré-remplie. */
+function OfferLink({ offer, className, children }: { offer: Offer; className?: string; children: ReactNode }) {
+  if (offer.address_id) return <Link to="/adresses/$addressId" params={{ addressId: offer.address_id }} className={className}>{children}</Link>;
+  if (offer.experience_id) return <Link to="/experiences/$experienceId" params={{ experienceId: offer.experience_id }} className={className}>{children}</Link>;
+  const partner = offerPartner(offer);
+  return (
+    <Link to="/demandes/nouvelle" search={{ offer: offer.title, category: currentCategory(offer.category), partner: partner ? `${partner} · ${offer.place}` : undefined }} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * « En ce moment » (6 décembre) : les offres en cours, en tête de « Nos adresses » et d'« Expériences ».
+ * Sur les adresses : offres rattachées à une adresse ou à aucune fiche ; sur les expériences : offres rattachées à une expérience.
+ * Rien ne s'affiche quand il n'y a pas d'offre.
+ */
+export function OffersNow({ scope, className }: { scope: "adresses" | "experiences"; className?: string }) {
+  const { data: offers = [] } = useQuery(offersQuery);
+  const list = offers.filter((o) => (scope === "experiences" ? !!o.experience_id : !o.experience_id));
+  if (!list.length) return null;
+  return (
+    <section aria-labelledby={`now-${scope}`} className={cn("mt-4 md:mt-6", className)}>
+      <h2 id={`now-${scope}`} className="eyebrow text-muted-foreground">{t("En ce moment")}</h2>
+      <ul className="no-scrollbar -mx-1 mt-3 flex gap-3 overflow-x-auto px-1 pb-1 md:grid md:grid-cols-2 md:overflow-visible lg:grid-cols-3">
+        {list.map((o) => {
+          const partner = offerPartner(o);
+          return (
+            <li key={o.id} className="w-[78%] shrink-0 md:w-auto">
+              <OfferLink offer={o} className="flex h-full items-center gap-4 rounded-[20px] border border-foreground/16 bg-glass p-3 pr-4 text-foreground transition-transform active:scale-[0.99]">
+                <Photo src={offerImage(o)} alt={o.title} category={o.category} className="size-16 shrink-0 rounded-[14px]" />
+                <span className="min-w-0">
+                  <span className="eyebrow block text-[10px] text-muted-foreground">{o.promo}</span>
+                  <span className="mt-1.5 block truncate text-[16px] leading-tight tracking-[-0.02em]">{o.title}</span>
+                  <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">{[partner, o.validity].filter(Boolean).join(" · ")}</span>
+                </span>
+              </OfferLink>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** Repère sur une fiche : l'offre en cours qui la concerne, s'il y en a une. */
+export function OfferOnFiche({ addressId, experienceId }: { addressId?: string; experienceId?: string }) {
+  const { data: offers = [] } = useQuery(offersQuery);
+  const offer = offers.find((o) => (addressId && o.address_id === addressId) || (experienceId && o.experience_id === experienceId));
+  if (!offer) return null;
+  return (
+    <section className="mt-3 rounded-[24px] border border-foreground/24 bg-glass p-5 text-foreground lg:rounded-[28px] lg:p-7">
+      <h2 className="eyebrow text-muted-foreground">{t("En ce moment")}</h2>
+      <p className="mt-3 text-[20px] leading-tight tracking-[-0.02em]">{offer.title}</p>
+      <p className="mt-1.5 text-[14px] text-muted-foreground">{[offer.promo, offer.validity].filter(Boolean).join(" · ")}</p>
+    </section>
   );
 }
 
@@ -41,7 +113,7 @@ export function CatalogFilters({
   onCity?: (v: string) => void;
   total: number;
   all: string;
-  kind?: "adresse" | "offre";
+  kind?: "adresse" | "offre" | "expérience";
 }) {
   const cityList = cities ?? [];
   const currentCity = city ?? all;
@@ -89,6 +161,8 @@ export function CatalogFilters({
         <span>
           {kind === "offre"
             ? total > 1 ? t("{n} offres", { n: String(total) }) : t("{n} offre", { n: String(total) })
+            : kind === "expérience"
+            ? total > 1 ? t("{n} expériences", { n: String(total) }) : t("{n} expérience", { n: String(total) })
             : total > 1 ? t("{n} adresses", { n: String(total) }) : t("{n} adresse", { n: String(total) })}
         </span>
         {filtered && (
@@ -122,6 +196,31 @@ export function AddressCard({ address, large = false }: { address: Address; larg
         {address.specialties.length > 0 && (
           <p className="mt-2 text-[13px] leading-5 text-muted-foreground">{address.specialties.slice(0, 3).join(" · ")}</p>
         )}
+      </div>
+    </Link>
+  );
+}
+
+/** Carte d'une expérience dans la liste : ni prestataire, ni prix. */
+export function ExperienceCard({ experience, large = false }: { experience: Experience; large?: boolean }) {
+  const detail = [t(experience.category), experience.city].filter(Boolean).join(" · ");
+  const facts = [experience.duration, experience.capacity, experience.season].filter(Boolean);
+  return (
+    <Link
+      to="/experiences/$experienceId"
+      params={{ experienceId: experience.id }}
+      className="group block overflow-hidden rounded-[24px] bg-panel text-foreground transition-transform active:scale-[0.99] lg:rounded-[28px]"
+    >
+      <Photo
+        src={experiencePhoto(experience)}
+        alt={experience.name}
+        category={experience.category}
+        className={cn("w-full", large ? "h-[300px] md:h-[360px]" : "h-[200px] md:h-[240px]")}
+      />
+      <div className="p-4 md:p-5">
+        <p className="eyebrow text-muted-foreground">{detail}</p>
+        <h2 className="v3-card-title mt-3 text-[26px] leading-[1.05] md:text-[30px]">{experience.name}</h2>
+        {facts.length > 0 && <p className="mt-2 text-[13px] leading-5 text-muted-foreground">{facts.join(" · ")}</p>}
       </div>
     </Link>
   );

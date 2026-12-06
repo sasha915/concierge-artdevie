@@ -893,7 +893,7 @@ async function rejoinTeam(admin: any, email: string, fullName: string, role: Tea
 // ---------- Offres (administrateurs) ----------
 /** 6 décembre : les offres utilisent les mêmes catégories que les adresses et les demandes. */
 export const OFFER_CATEGORIES = REQUEST_CATEGORIES;
-const offerSchema = z.object({
+const offerBase = z.object({
   title: z.string().trim().min(1).max(120),
   partner: z.string().trim().min(1).max(120),
   category: z.enum(OFFER_CATEGORIES),
@@ -901,17 +901,34 @@ const offerSchema = z.object({
   promo: z.string().trim().min(1).max(80),
   validity: z.string().trim().min(1).max(80),
   image_url: z.string().trim().max(300).nullable(),
+  /** 6 décembre (migration 0044) : fiche du carnet concernée (une adresse ou une expérience, pas les deux) et date de fin. */
+  address_id: z.string().uuid().nullable().default(null),
+  experience_id: z.string().uuid().nullable().default(null),
+  ends_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
 });
-export type OfferInput = z.infer<typeof offerSchema>;
-export type AdminOffer = OfferInput & { id: string; image_key: string; published: boolean; sort_order: number; preview_url: string | null };
+const oneLink = (o: { address_id: string | null; experience_id: string | null }) => !(o.address_id && o.experience_id);
+const ONE_LINK = { message: "Une offre se rattache à une adresse ou à une expérience, pas aux deux." };
+const offerSchema = offerBase.refine(oneLink, ONE_LINK);
+export type OfferInput = z.input<typeof offerSchema>;
+export type AdminOffer = z.infer<typeof offerSchema> & { id: string; image_key: string; published: boolean; sort_order: number; preview_url: string | null };
+const OFFER_LINK_KEYS = ["address_id", "experience_id", "ends_on"] as const;
+/** Sans la migration 0044, les colonnes de rattachement n'existent pas : on enregistre le reste. */
+function withoutOfferLinks<T extends Record<string, unknown>>(row: T): Omit<T, (typeof OFFER_LINK_KEYS)[number]> {
+  const copy: Record<string, unknown> = { ...row };
+  for (const k of OFFER_LINK_KEYS) delete copy[k];
+  return copy as Omit<T, (typeof OFFER_LINK_KEYS)[number]>;
+}
 
 export const listOffersAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AdminOffer[]> => {
     const admin = await assertAdmin(context as Ctx);
-    const { data, error } = await admin.from("offers").select("id, title, partner, category, place, promo, validity, image_key, image_url, published, sort_order").order("sort_order", { ascending: true });
+    const cols = "id, title, partner, category, place, promo, validity, image_key, image_url, published, sort_order";
+    const read = (extra: string) => carnetClient(admin).from("offers").select(cols + extra).order("sort_order", { ascending: true });
+    let { data, error } = await read(", address_id, experience_id, ends_on");
+    if (error) ({ data, error } = await read(""));
     if (error) throw new Error("Lecture des offres impossible.");
-    const rows = data ?? [];
+    const rows = ((data ?? []) as Array<Record<string, any>>).map((o) => ({ address_id: null, experience_id: null, ends_on: null, ...o })) as Array<AdminOffer & { image_url: string | null }>;
     const paths = rows.map((o) => o.image_url).filter((p): p is string => !!p);
     const signed: Record<string, string> = {};
     if (paths.length) {
@@ -927,19 +944,22 @@ export const createOffer = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const admin = await assertAdmin(context as Ctx);
     const { data: last } = await admin.from("offers").select("sort_order").order("sort_order", { ascending: false }).limit(1).maybeSingle();
-    const { data: row, error } = await admin.from("offers").insert({ ...data, sort_order: (last?.sort_order ?? 0) + 1, published: true }).select("id").single();
-    if (error) return { ok: false as const, reason: "La création de l’offre a échoué." };
+    const insert = { ...data, sort_order: (last?.sort_order ?? 0) + 1, published: true };
+    let { data: row, error } = await carnetClient(admin).from("offers").insert(insert).select("id").single();
+    if (error && !data.address_id && !data.experience_id && !data.ends_on) ({ data: row, error } = await admin.from("offers").insert(withoutOfferLinks(insert)).select("id").single());
+    if (error || !row) return { ok: false as const, reason: data.address_id || data.experience_id || data.ends_on ? "La création a échoué : le rattachement et la date de fin demandent la migration 0044." : "La création de l’offre a échoué." };
     return { ok: true as const, id: row.id as string };
   });
 
 export const updateOffer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: OfferInput & { id: string }) => offerSchema.extend({ id: z.string().uuid() }).parse(input))
+  .inputValidator((input: OfferInput & { id: string }) => offerBase.extend({ id: z.string().uuid() }).refine(oneLink, ONE_LINK).parse(input))
   .handler(async ({ data, context }) => {
     const admin = await assertAdmin(context as Ctx);
     const { id, ...fields } = data;
-    const { error } = await admin.from("offers").update(fields).eq("id", id);
-    if (error) return { ok: false as const, reason: "La modification de l’offre a échoué." };
+    let { error } = await carnetClient(admin).from("offers").update(fields).eq("id", id);
+    if (error && !fields.address_id && !fields.experience_id && !fields.ends_on) ({ error } = await admin.from("offers").update(withoutOfferLinks(fields)).eq("id", id));
+    if (error) return { ok: false as const, reason: fields.address_id || fields.experience_id || fields.ends_on ? "La modification a échoué : le rattachement et la date de fin demandent la migration 0044." : "La modification de l’offre a échoué." };
     return { ok: true as const };
   });
 
@@ -1891,11 +1911,17 @@ export const getCarnetStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { admin } = await assertTeam(context as Ctx);
-    const [{ count }, { data: run }] = await Promise.all([
+    const [{ count }, { data: run }, experiences] = await Promise.all([
       carnetClient(admin).from("addresses").select("id", { count: "exact", head: true }),
       carnetClient(admin).from("carnet_sync_runs").select("started_at, finished_at, kept, removed, error").order("id", { ascending: false }).limit(1).maybeSingle(),
+      // Migration 0044 : sans la table, aucune expérience n'est comptée.
+      carnetClient(admin).from("experiences").select("id", { count: "exact", head: true }),
     ]);
-    return { count: count ?? 0, lastRun: (run ?? null) as { started_at: string; finished_at: string | null; kept: number | null; removed: number | null; error: string | null } | null };
+    return {
+      count: count ?? 0,
+      experiences: experiences.error ? null : experiences.count ?? 0,
+      lastRun: (run ?? null) as { started_at: string; finished_at: string | null; kept: number | null; removed: number | null; error: string | null } | null,
+    };
   });
 
 export type TeamAddress = {
@@ -1924,6 +1950,32 @@ export const listTeamAddresses = createServerFn({ method: "GET" })
     return rows.map(({ photo_path, ...r }) => ({ ...r, photo_url: photo_path ? signed[photo_path] ?? null : null }));
   });
 
+export type TeamExperience = {
+  id: string; clickup_task_id: string; name: string; category: string; city: string | null;
+  duration: string | null; capacity: string | null; season: string | null;
+  presentation_fr: string | null; photo_url: string | null; synced_at: string | null;
+};
+
+/** Expériences vues par l'équipe (6 décembre) : telles que les membres les voient ; le prestataire se lit dans ClickUp. */
+export const listTeamExperiences = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<TeamExperience[]> => {
+    const { admin } = await assertTeam(context as Ctx);
+    const { data, error } = await carnetClient(admin).from("experiences")
+      .select("id, clickup_task_id, name, category, city, duration, capacity, season, presentation_fr, photo_path, synced_at")
+      .order("name", { ascending: true });
+    // Migration 0044 pas encore passée : liste vide plutôt qu'une erreur.
+    if (error) return [];
+    const rows = (data ?? []) as unknown as Array<Omit<TeamExperience, "photo_url"> & { photo_path: string | null }>;
+    const paths = rows.map((r) => r.photo_path).filter((p): p is string => !!p);
+    const signed: Record<string, string> = {};
+    if (paths.length) {
+      const { data: s } = await admin.storage.from("address-photos").createSignedUrls(paths, 3600);
+      for (const x of s ?? []) if (x.path && x.signedUrl) signed[x.path] = x.signedUrl;
+    }
+    return rows.map(({ photo_path, ...r }) => ({ ...r, photo_url: photo_path ? signed[photo_path] ?? null : null }));
+  });
+
 /** Copie immédiate du carnet (administrateur). */
 export const syncCarnetNow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -1933,7 +1985,7 @@ export const syncCarnetNow = createServerFn({ method: "POST" })
     try {
       const res = await syncCarnet(admin);
       if (res.skipped) return { ok: false as const, reason: "Le jeton ClickUp n’est pas encore enregistré dans Lovable." };
-      return { ok: true as const, kept: res.kept, removed: res.removed, photoErrors: res.photoErrors ?? [] };
+      return { ok: true as const, kept: res.kept, removed: res.removed, photoErrors: res.photoErrors ?? [], experiences: res.experiences ?? null, experienceError: res.experienceError ?? null };
     } catch (err) {
       return { ok: false as const, reason: `La copie a échoué : ${String(err instanceof Error ? err.message : err).slice(0, 120)}` };
     }

@@ -6,19 +6,19 @@ import { ExternalLink, MapPin } from "lucide-react";
 import { ChipCount, chipClass, segmentClass, segmentGroupClass } from "./chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressPhoto } from "@/data/art-de-vie";
-import { clickupTaskUrl, teamAddressesQuery, teamRoleQuery } from "@/lib/admin-queries";
-import { getCarnetStatus, syncCarnetNow, type TeamAddress } from "@/lib/admin.functions";
+import { CLICKUP_PRESTATAIRES_URL, clickupTaskUrl, teamAddressesQuery, teamExperiencesQuery, teamRoleQuery } from "@/lib/admin-queries";
+import { getCarnetStatus, syncCarnetNow, type TeamAddress, type TeamExperience } from "@/lib/admin.functions";
 import { REQUEST_CATEGORIES, currentCategory } from "@/lib/request-categories";
 import { cn } from "@/lib/utils";
 
-/** Onglets de l'entrée « Adresses » côté équipe (6 décembre) : le carnet d'abord, les offres ensuite (administrateurs). */
-export function TeamCatalogTabs({ active }: { active: "adresses" | "offres" }) {
+/** Onglets de l'entrée « Adresses » côté équipe (6 décembre) : adresses, expériences (toute l'équipe), offres (administrateurs). */
+export function TeamCatalogTabs({ active }: { active: "adresses" | "experiences" | "offres" }) {
   const { data: role = null } = useQuery(teamRoleQuery);
-  if (role !== "admin") return null;
   return (
-    <nav aria-label="Carnet et offres" className={cn(segmentGroupClass, "flex w-full md:inline-flex md:w-auto md:justify-self-start")}>
-      <Link to="/admin/adresses" aria-current={active === "adresses" ? "page" : undefined} className={segmentClass(active === "adresses", "flex-1 md:flex-none md:px-6")}>Carnet d’adresses</Link>
-      <Link to="/admin/offres" aria-current={active === "offres" ? "page" : undefined} className={segmentClass(active === "offres", "flex-1 md:flex-none md:px-6")}>Offres privées</Link>
+    <nav aria-label="Carnet, expériences et offres" className={cn(segmentGroupClass, "flex w-full md:inline-flex md:w-auto md:justify-self-start")}>
+      <Link to="/admin/adresses" aria-current={active === "adresses" ? "page" : undefined} className={segmentClass(active === "adresses", "flex-1 md:flex-none md:px-6")}>Adresses</Link>
+      <Link to="/admin/experiences" aria-current={active === "experiences" ? "page" : undefined} className={segmentClass(active === "experiences", "flex-1 md:flex-none md:px-6")}>Expériences</Link>
+      {role === "admin" && <Link to="/admin/offres" aria-current={active === "offres" ? "page" : undefined} className={segmentClass(active === "offres", "flex-1 md:flex-none md:px-6")}>Offres privées</Link>}
     </nav>
   );
 }
@@ -36,10 +36,12 @@ export function CarnetStatus() {
     setBusy(true); setMessage(null);
     try {
       const r = await sync();
-      setMessage(r.ok ? `${r.kept} adresse(s) visibles des membres${r.removed ? `, ${r.removed} retirée(s)` : ""}.${r.photoErrors.length ? ` Photos non copiées : ${r.photoErrors.join(" ; ")}` : ""}` : r.reason);
+      setMessage(r.ok ? `${r.kept} adresse(s) visibles des membres${r.removed ? `, ${r.removed} retirée(s)` : ""}${r.experiences !== null ? `, ${r.experiences} expérience(s)` : ""}.${r.experienceError ? ` ${r.experienceError}.` : ""}${r.photoErrors.length ? ` Photos non copiées : ${r.photoErrors.join(" ; ")}` : ""}` : r.reason);
       await qc.invalidateQueries({ queryKey: ["admin", "carnet"] });
       await qc.invalidateQueries({ queryKey: ["admin", "addresses"] });
       await qc.invalidateQueries({ queryKey: ["addresses"] });
+      await qc.invalidateQueries({ queryKey: ["admin", "experiences"] });
+      await qc.invalidateQueries({ queryKey: ["experiences"] });
     } catch { setMessage("La copie a échoué."); }
     finally { setBusy(false); }
   }
@@ -47,10 +49,10 @@ export function CarnetStatus() {
   return <section className="team-panel flex flex-wrap items-center justify-between gap-4 rounded-[28px] p-5">
     <div className="min-w-0">
       <p className="text-[14px] text-primary">
-        {isError ? <>État du carnet indisponible. <button type="button" onClick={() => void refetch()} className="underline">Réessayer</button></> : data ? `${data.count} adresse(s) visibles des membres` : "…"}
+        {isError ? <>État du carnet indisponible. <button type="button" onClick={() => void refetch()} className="underline">Réessayer</button></> : data ? `${data.count} adresse(s)${data.experiences !== null ? ` et ${data.experiences} expérience(s)` : ""} visibles des membres` : "…"}
       </p>
       <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
-        Tenu dans ClickUp (Conciergerie › Carnet d’adresses) : seules les adresses « recommandé » cochées « Visible membres » apparaissent, copiées chaque heure.
+        Tenu dans ClickUp (Conciergerie › Carnet) : les adresses « recommandé » et les expériences « prête », « proposée » ou « vendue » cochées « Visible membres » apparaissent, copiées chaque heure. La liste Prestataires reste interne.
         {last ? ` Dernière copie : ${new Date(last.started_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}${last.error ? ` (échec : ${last.error})` : ""}.` : ""}
       </p>
       {message && <p role="status" className="mt-2 text-[12px] text-primary">{message}</p>}
@@ -119,6 +121,44 @@ function TeamAddressCard({ address: a }: { address: TeamAddress }) {
         <a href={clickupTaskUrl(a.clickup_task_id)} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-[12px] hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Fiche ClickUp<ExternalLink className="size-3.5" /></a>
         {a.website && <a href={a.website} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-[12px] hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Site<ExternalLink className="size-3.5" /></a>}
                 {a.instagram && <a href={a.instagram} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-[12px] hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Instagram<ExternalLink className="size-3.5" /></a>}
+      </div>
+    </div>
+  </li>;
+}
+
+/**
+ * Expériences vues par l'équipe (6 décembre) : telles que les membres les voient. Le prestataire (« Réalisée par »),
+ * le coût et le prix de vente se lisent sur la fiche ClickUp ; ils ne sont jamais copiés dans l'application.
+ */
+export function TeamExperiences() {
+  const { data: experiences = [], isLoading } = useQuery(teamExperiencesQuery);
+  if (isLoading) return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><Skeleton className="h-80 rounded-[24px] bg-primary/10" /><Skeleton className="h-80 rounded-[24px] bg-primary/10" /></div>;
+  return <div className="grid gap-5">
+    <p className="text-[12px] leading-5 text-muted-foreground">
+      {experiences.length} expérience{experiences.length > 1 ? "s" : ""} visible{experiences.length > 1 ? "s" : ""} des membres. L’onglet « Expériences » de l’application s’ouvre à partir de 8.
+      {" "}Les prestataires se consultent dans ClickUp : <a href={CLICKUP_PRESTATAIRES_URL} target="_blank" rel="noopener noreferrer" className="underline">Carnet › Prestataires</a>.
+    </p>
+    {experiences.length === 0
+      ? <p className="team-panel rounded-[28px] p-6 text-[14px] text-muted-foreground">Aucune expérience n’est encore visible des membres. Dans ClickUp (Carnet › Expériences), passez une fiche en « prête », choisissez sa catégorie, rédigez ses présentations, cochez « Visible membres », puis copiez le carnet.</p>
+      : <ul className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">{experiences.map((e) => <TeamExperienceCard key={e.id} experience={e} />)}</ul>}
+  </div>;
+}
+
+function TeamExperienceCard({ experience: e }: { experience: TeamExperience }) {
+  const category = currentCategory(e.category);
+  const src = addressPhoto({ photo_url: e.photo_url, category });
+  return <li className="team-panel flex min-w-0 flex-col overflow-hidden rounded-[24px]">
+    <div className="relative h-44 bg-primary-deep">
+      {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center font-display text-2xl italic text-primary-foreground">{category}</span>}
+      <span className={`absolute left-3 top-3 rounded-full px-3 py-1 text-[11px] font-medium ${e.photo_url ? "bg-primary text-primary-foreground" : "border border-dashed border-foreground/40 bg-background/80 text-foreground"}`}>{e.photo_url ? "Photo de l’expérience" : "Photo d’ambiance"}</span>
+    </div>
+    <div className="flex flex-1 flex-col p-5">
+      <p className="eyebrow team-mention">{[category, e.city].filter(Boolean).join(" · ")}</p>
+      <h2 className="mt-2 text-[20px] text-primary">{e.name}</h2>
+      {[e.duration, e.capacity, e.season].some(Boolean) && <p className="mt-1 text-[13px] text-muted-foreground">{[e.duration, e.capacity, e.season].filter(Boolean).join(" · ")}</p>}
+      {e.presentation_fr ? <p className="mt-3 line-clamp-4 text-[13px] leading-5">{e.presentation_fr}</p> : <p className="mt-3 text-[13px] italic text-muted-foreground">Pas encore de présentation membres.</p>}
+      <div className="mt-auto flex flex-wrap gap-2 pt-4">
+        <a href={clickupTaskUrl(e.clickup_task_id)} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-[12px] hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Fiche ClickUp (prestataire, prix)<ExternalLink className="size-3.5" /></a>
       </div>
     </div>
   </li>;

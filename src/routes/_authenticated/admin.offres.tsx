@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { imageFor } from "@/data/art-de-vie";
-import { adminOffersQuery } from "@/lib/admin-queries";
+import { adminOffersQuery, teamAddressesQuery, teamExperiencesQuery } from "@/lib/admin-queries";
 import { createOffer, updateOffer, setOfferPublished, uploadOfferImage, OFFER_CATEGORIES, type AdminOffer, type OfferInput } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/offres")({
@@ -24,11 +24,19 @@ export const Route = createFileRoute("/_authenticated/admin/offres")({
   component: Page,
 });
 
-const empty: OfferInput = { title: "", partner: "", category: "Tables", place: "", promo: "", validity: "", image_url: null };
+const empty: OfferInput = { title: "", partner: "", category: "Tables", place: "", promo: "", validity: "", image_url: null, address_id: null, experience_id: null, ends_on: null };
+
+/** Date de fin lisible (« jusqu'au 31 décembre 2026 inclus »). */
+function endLabel(d: string | null | undefined): string | null {
+  return d ? `jusqu’au ${new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })} inclus` : null;
+}
 
 function Page() {
   const qc = useQueryClient();
   const { data: offers = [], isLoading, isError, refetch } = useQuery(adminOffersQuery);
+  const { data: addresses = [] } = useQuery(teamAddressesQuery);
+  const { data: experiences = [] } = useQuery(teamExperiencesQuery);
+  const linkName = (o: AdminOffer) => o.address_id ? addresses.find((a) => a.id === o.address_id)?.name : o.experience_id ? experiences.find((e) => e.id === o.experience_id)?.name : null;
   const publish = useServerFn(setOfferPublished);
   const [editing, setEditing] = useState<AdminOffer | "new" | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -75,6 +83,8 @@ function Page() {
               <h2 className="mt-2 text-[20px] text-primary">{o.title}</h2>
               <p className="mt-1 text-[13px] text-muted-foreground">{o.partner} · {o.place}</p>
               <p className="mt-1 text-[13px] text-muted-foreground">{currentCategory(o.category)} · {o.validity}</p>
+              {(o.address_id || o.experience_id) && <p className="mt-1 text-[13px] text-muted-foreground">{o.address_id ? "Adresse" : "Expérience (partenaire non montré)"} : {linkName(o) ?? "fiche retirée de l’application"}</p>}
+              {o.ends_on && <p className="mt-1 text-[13px] text-muted-foreground">{o.ends_on < new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" }) ? "Échue, plus visible des membres" : `Visible ${endLabel(o.ends_on)}`}</p>}
               <div className="mt-auto flex flex-wrap gap-2 pt-4">
                 <Button type="button" variant="outline" size="sm" onClick={() => { setEditing(o); setNotice(null); document.getElementById("offre-form")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Modifier</Button>
                 <Button type="button" variant="outline" size="sm" disabled={busy === o.id} onClick={() => toggle(o)}>{o.published ? "Retirer" : "Republier"}</Button>
@@ -97,7 +107,13 @@ function OfferForm({ offer, onDone, onCancel }: { offer: AdminOffer | null; onDo
   const create = useServerFn(createOffer);
   const update = useServerFn(updateOffer);
   const upload = useServerFn(uploadOfferImage);
-  const [form, setForm] = useState<OfferInput>(offer ? { title: offer.title, partner: offer.partner, category: currentCategory(offer.category) as OfferInput["category"], place: offer.place, promo: offer.promo, validity: offer.validity, image_url: offer.image_url } : empty);
+  const [form, setForm] = useState<OfferInput>(offer ? { title: offer.title, partner: offer.partner, category: currentCategory(offer.category) as OfferInput["category"], place: offer.place, promo: offer.promo, validity: offer.validity, image_url: offer.image_url, address_id: offer.address_id ?? null, experience_id: offer.experience_id ?? null, ends_on: offer.ends_on ?? null } : empty);
+  const { data: addresses = [] } = useQuery(teamAddressesQuery);
+  const { data: experiences = [] } = useQuery(teamExperiencesQuery);
+  const linkValue = form.address_id ? `a:${form.address_id}` : form.experience_id ? `e:${form.experience_id}` : "";
+  function setLink(v: string) {
+    setForm((f) => ({ ...f, address_id: v.startsWith("a:") ? v.slice(2) : null, experience_id: v.startsWith("e:") ? v.slice(2) : null }));
+  }
   const [preview, setPreview] = useState<string | undefined>(offer ? offer.preview_url ?? imageFor(offer.image_key) : undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -143,6 +159,20 @@ function OfferForm({ offer, onDone, onCancel }: { offer: AdminOffer | null; onDo
     {field("place", "Lieu")}
     {field("promo", "Avantage", 80)}
     {field("validity", "Validité", 80)}
+    <div>
+      <Label htmlFor="of-link" className="eyebrow text-muted-foreground">Fiche concernée</Label>
+      <select id="of-link" value={linkValue} onChange={(e) => setLink(e.target.value)} className="mt-2 h-11 w-full rounded-md border border-input bg-background px-3 text-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <option value="">Aucune (offre générale)</option>
+        {addresses.length > 0 && <optgroup label="Adresses">{addresses.map((a) => <option key={a.id} value={`a:${a.id}`}>{a.name}</option>)}</optgroup>}
+        {experiences.length > 0 && <optgroup label="Expériences">{experiences.map((x) => <option key={x.id} value={`e:${x.id}`}>{x.name}</option>)}</optgroup>}
+      </select>
+      <p className="mt-1.5 text-[12px] text-muted-foreground">L’offre s’affiche sur cette fiche et mène vers elle. Rattachée à une expérience, le partenaire n’est jamais montré aux membres.</p>
+    </div>
+    <div>
+      <Label htmlFor="of-ends" className="eyebrow text-muted-foreground">Date de fin</Label>
+      <Input id="of-ends" type="date" className="mt-2" value={form.ends_on ?? ""} onChange={(e) => setForm((f) => ({ ...f, ends_on: e.target.value || null }))} />
+      <p className="mt-1.5 text-[12px] text-muted-foreground">Facultative : l’offre disparaît d’elle-même le lendemain.</p>
+    </div>
     <div className="min-w-0">
       <p className="eyebrow text-muted-foreground">Photo</p>
       {preview && <div className="mt-2 h-40 overflow-hidden rounded-[18px]"><img src={preview} alt="Aperçu de la photo" className="h-full w-full object-cover" /></div>}

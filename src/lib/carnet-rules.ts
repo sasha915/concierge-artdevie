@@ -159,6 +159,84 @@ export function addressValues(task: CuTask): AddressValues | null {
   };
 }
 
+/**
+ * Expériences (6 décembre) : liste Conciergerie › Carnet › Expériences (l'ancienne « Offres & expériences »).
+ * Une expérience part dans l'application si elle est prête (statut « prête », « proposée » ou « vendue »),
+ * cochée « Visible membres » et rangée dans une catégorie connue. Ne sont jamais lus : « Réalisée par »
+ * (le prestataire), Coût, Prix de vente, Marge, Formule, Cible, Type d'offre, Conditions & commission, Note interne.
+ */
+export const EXPERIENCES = {
+  listId: "1200750000004759",
+  statuses: ["prête", "proposée", "vendue"],
+  fields: {
+    categorie: "Catégorie",
+    ville: "Ville",
+    emplacement: "Emplacement",
+    occasions: "Occasions",
+    duree: "Durée",
+    capacite: "Capacité",
+    saison: "Saison ou dates",
+    visible: "Visible membres",
+    presentationFr: "Présentation membres FR",
+    presentationEn: "Présentation membres EN",
+    photo: "Photo",
+  },
+} as const;
+
+/** Nombre d'expériences prêtes à partir duquel l'onglet « Expériences » s'ouvre aux membres (décision du 6 décembre). */
+export const EXPERIENCES_MIN = 8;
+
+export type ExperienceValues = {
+  clickup_task_id: string;
+  name: string;
+  category: RequestCategory;
+  city: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  duration: string | null;
+  capacity: string | null;
+  season: string | null;
+  occasions: string[];
+  presentation_fr: string | null;
+  presentation_en: string | null;
+};
+
+export function isExperiencePublishable(task: CuTask): boolean {
+  const status = norm(task.status?.status ?? "");
+  if (!EXPERIENCES.statuses.some((s) => norm(s) === status)) return false;
+  if (!checkboxValue(field(task, EXPERIENCES.fields.visible))) return false;
+  return isRequestCategory(dropdownValue(field(task, EXPERIENCES.fields.categorie)));
+}
+
+/** Valeurs d'une expérience copiées dans l'application : rien qui nomme le prestataire ni ne chiffre la prestation. */
+export function experienceValues(task: CuTask): ExperienceValues | null {
+  if (!isExperiencePublishable(task)) return null;
+  const category = dropdownValue(field(task, EXPERIENCES.fields.categorie));
+  if (!isRequestCategory(category)) return null;
+  const place = locationValue(field(task, EXPERIENCES.fields.emplacement));
+  return {
+    clickup_task_id: task.id,
+    name: task.name.trim(),
+    category,
+    city: dropdownValue(field(task, EXPERIENCES.fields.ville)),
+    address: place.address,
+    latitude: place.latitude,
+    longitude: place.longitude,
+    duration: textValue(field(task, EXPERIENCES.fields.duree)),
+    capacity: textValue(field(task, EXPERIENCES.fields.capacite)),
+    season: textValue(field(task, EXPERIENCES.fields.saison)),
+    occasions: labelValues(field(task, EXPERIENCES.fields.occasions)),
+    presentation_fr: textValue(field(task, EXPERIENCES.fields.presentationFr)),
+    presentation_en: textValue(field(task, EXPERIENCES.fields.presentationEn)),
+  };
+}
+
+/** Offre en cours : publiée et pas encore échue (date de fin incluse, heure de Paris). */
+export function isOfferCurrent(offer: { ends_on?: string | null }, todayParis: string): boolean {
+  return !offer.ends_on || offer.ends_on >= todayParis;
+}
+
 /** Tri pour le membre : sa ville d'abord, puis par nom. */
 export function sortForMember<T extends { city: string | null; name: string }>(rows: T[], memberCity: string | null): T[] {
   const city = memberCity ? norm(memberCity) : null;

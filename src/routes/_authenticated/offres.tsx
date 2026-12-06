@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { AppShell, ListHeader } from "@/components/art-de-vie/app-shell";
 import { EditorialOfferCard, EmptyState, ErrorState } from "@/components/art-de-vie/cards";
-import { CatalogFilters, OffersTabs } from "@/components/art-de-vie/carnet";
+import { CatalogFilters, CatalogTabs } from "@/components/art-de-vie/carnet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { offersQuery } from "@/lib/adv-queries";
 import { t, tPair } from "@/lib/i18n";
@@ -28,8 +28,8 @@ function Page() {
   const list = active === ALL ? offers : offers.filter((o) => currentCategory(o.category) === active);
   const groups = Array.from({ length: Math.ceil(list.length / 4) }, (_, index) => list.slice(index * 4, index * 4 + 4));
   return <AppShell>
-    <div className="md:hidden"><ListHeader eyebrow="Offres" title="Les " italic="offres." introduction="Des offres négociées pour vous par notre maison."><OffersTabs active="offres" className="mb-5" /><CatalogFilters categories={categories} category={active} onCategory={setActive} total={list.length} all={ALL} kind="offre" /></ListHeader></div>
-    <div className="hidden md:block"><ListHeader desktop eyebrow="Offres" title="Les " italic="offres." introduction="Des offres négociées pour vous par notre maison."><OffersTabs active="offres" className="mb-5" /><CatalogFilters categories={categories} category={active} onCategory={setActive} total={list.length} all={ALL} kind="offre" /></ListHeader></div>
+    <div className="md:hidden"><ListHeader eyebrow="Offres" title="Les " italic="offres." introduction="Des offres négociées pour vous par notre maison."><CatalogTabs active={null} className="mb-5" /><CatalogFilters categories={categories} category={active} onCategory={setActive} total={list.length} all={ALL} kind="offre" /></ListHeader></div>
+    <div className="hidden md:block"><ListHeader desktop eyebrow="Offres" title="Les " italic="offres." introduction="Des offres négociées pour vous par notre maison."><CatalogTabs active={null} className="mb-5" /><CatalogFilters categories={categories} category={active} onCategory={setActive} total={list.length} all={ALL} kind="offre" /></ListHeader></div>
     {isLoading ? <div className="mt-4 grid grid-cols-2 gap-3 lg:mt-6"><Skeleton className="col-span-2 h-[412px] rounded-card bg-panel" /><Skeleton className="h-[268px] rounded-card bg-panel" /><Skeleton className="h-[268px] rounded-card bg-panel" /></div> : <div className="mt-3 grid gap-3 md:mt-6 md:gap-4">{groups.map((group, groupIndex) => <div key={group[0]?.id ?? groupIndex} className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-12">{group[0] && <div className="col-span-2 lg:col-span-6"><EditorialOfferCard offer={group[0]} variant="hero" /></div>}{group[1] && <div className="lg:col-span-3 lg:h-[520px]"><EditorialOfferCard offer={group[1]} variant="tile" /></div>}{group[2] && <div className="lg:col-span-3 lg:h-[520px]"><EditorialOfferCard offer={group[2]} variant="tile" /></div>}{group[3] && <div className="col-span-2 lg:col-span-12"><EditorialOfferCard offer={group[3]} variant="feature" /></div>}</div>)}</div>}
     {isError && <div className="mt-6"><ErrorState onRetry={() => void refetch()} /></div>}
     {!isLoading && !isError && list.length === 0 && <div className="mt-6"><EmptyState>{t("Aucune offre dans cette catégorie pour le moment.")}</EmptyState></div>}

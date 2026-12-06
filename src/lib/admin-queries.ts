@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { listMembers, getMemberDetail, getMemberParrain, listMemberPayments, listAllRequests, getRequestDetail, listTeamNames, listReferrals, listTeam, listOffersAdmin, listRequestEvents, listReplyTemplates, getRequestBilling, getMemberPreferences, listRequestMessages, listRequestFiles, listRequestChanges, getRequestReview, listMemberReviews, listRequestProposals, getAgenda, getMemberStatement, listMemberDelegates, listPendingDelegates, listTeamAddresses, type TeamRole, type TeamAddress } from "@/lib/admin.functions";
+import { listMembers, getMemberDetail, getMemberParrain, listMemberPayments, listAllRequests, getRequestDetail, listTeamNames, listReferrals, listTeam, listOffersAdmin, listRequestEvents, listReplyTemplates, getRequestBilling, getMemberPreferences, listRequestMessages, listRequestFiles, listRequestChanges, getRequestReview, listMemberReviews, listRequestProposals, getAgenda, getMemberStatement, listMemberDelegates, listPendingDelegates, listTeamAddresses, listTeamExperiences, type TeamRole, type TeamAddress, type TeamExperience } from "@/lib/admin.functions";
 import type { Invoice, RequestItem } from "@/data/art-de-vie";
 
 export type AdminMember = {
@@ -211,6 +211,15 @@ export const teamAddressesQuery = queryOptions({
   queryKey: ["admin", "addresses"],
   queryFn: async (): Promise<TeamAddress[]> => await listTeamAddresses(),
 });
+
+/** Expériences vues par l'équipe (6 décembre). */
+export const teamExperiencesQuery = queryOptions({
+  queryKey: ["admin", "experiences"],
+  queryFn: async (): Promise<TeamExperience[]> => await listTeamExperiences(),
+});
+
+/** Liste Prestataires du dossier Carnet (interne, jamais copiée dans l'application). */
+export const CLICKUP_PRESTATAIRES_URL = "https://app.clickup.com/90151723327/v/li/1200750000009779";
 
 /** Lien vers une fiche du carnet dans ClickUp. */
 export function clickupTaskUrl(taskId: string): string {

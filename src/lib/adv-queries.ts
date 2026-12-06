@@ -2,7 +2,9 @@ import { carnetClient } from "./carnet-client";
 import { currentCategory } from "./request-categories";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { Address, Invoice, Offer, Profile, Referral, RequestItem } from "@/data/art-de-vie";
+import type { Address, Experience, Invoice, Offer, Profile, Referral, RequestItem } from "@/data/art-de-vie";
+import { isOfferCurrent } from "./carnet-rules";
+import { todayParis } from "./billing-webhook-rules";
 
 export const requestsQuery = queryOptions({
   queryKey: ["requests"],
@@ -20,13 +22,14 @@ export const requestsQuery = queryOptions({
 export const offersQuery = queryOptions({
   queryKey: ["offers"],
   queryFn: async (): Promise<Offer[]> => {
-    const { data, error } = await supabase
-      .from("offers")
-      .select("id, category, promo, title, partner, place, validity, image_key, image_url")
-      .eq("published", true)
-      .order("sort_order", { ascending: true });
+    const cols = "id, category, promo, title, partner, place, validity, image_key, image_url";
+    const read = (extra: string) => carnetClient(supabase).from("offers").select(cols + extra).eq("published", true).order("sort_order", { ascending: true });
+    // Rattachement et date de fin : migration 0044 ; sans elle, les offres se lisent comme avant.
+    let { data, error } = await read(", address_id, experience_id, ends_on");
+    if (error) ({ data, error } = await read(""));
     if (error) throw error;
-    const rows = data ?? [];
+    const today = todayParis();
+    const rows = ((data ?? []) as unknown as Array<Offer & { image_url: string | null }>).filter((o) => isOfferCurrent(o, today));
     const paths = rows.map((o) => o.image_url).filter((p): p is string => !!p);
     const signed: Record<string, string> = {};
     if (paths.length) {
@@ -48,6 +51,26 @@ export const addressesQuery = queryOptions({
     if (error && /instagram/i.test(error.message)) ({ data, error } = await read(""));
     if (error) throw error;
     const rows = (data ?? []) as unknown as Array<Omit<Address, "photo_url"> & { photo_path: string | null }>;
+    const paths = rows.map((a) => a.photo_path).filter((p): p is string => !!p);
+    const signed: Record<string, string> = {};
+    if (paths.length) {
+      const { data: s } = await supabase.storage.from("address-photos").createSignedUrls(paths, 3600);
+      for (const x of s ?? []) if (x.path && x.signedUrl) signed[x.path] = x.signedUrl;
+    }
+    return rows.map(({ photo_path, ...a }) => ({ ...a, photo_url: photo_path ? signed[photo_path] ?? null : null }));
+  },
+});
+
+/** Expériences (6 décembre) : prestations de la maison, photos en liens signés d'une heure ; liste vide tant que 0044 n'est pas passée. */
+export const experiencesQuery = queryOptions({
+  queryKey: ["experiences"],
+  queryFn: async (): Promise<Experience[]> => {
+    const { data, error } = await carnetClient(supabase)
+      .from("experiences")
+      .select("id, name, category, city, address, latitude, longitude, duration, capacity, season, occasions, presentation_fr, presentation_en, photo_path")
+      .order("name", { ascending: true });
+    if (error) return [];
+    const rows = (data ?? []) as unknown as Array<Omit<Experience, "photo_url"> & { photo_path: string | null }>;
     const paths = rows.map((a) => a.photo_path).filter((p): p is string => !!p);
     const signed: Record<string, string> = {};
     if (paths.length) {

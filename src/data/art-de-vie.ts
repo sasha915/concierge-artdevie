@@ -39,6 +39,10 @@ export type Offer = {
   validity: string;
   image_key: string;
   image_url?: string | null;
+  /** 6 décembre (migration 0044) : fiche du carnet concernée et date de fin (incluse). */
+  address_id?: string | null;
+  experience_id?: string | null;
+  ends_on?: string | null;
 };
 
 /** Carnet d'adresses (5 décembre) : adresse recommandée, copiée de ClickUp sans donnée interne. */
@@ -56,6 +60,24 @@ export type Address = {
   website: string | null;
   /** Profil Instagram (migration 0043) ; absent tant que la colonne n'existe pas. */
   instagram?: string | null;
+  presentation_fr: string | null;
+  presentation_en: string | null;
+  photo_url: string | null;
+};
+
+/** Expérience (6 décembre) : prestation composée par la maison, copiée de ClickUp sans prestataire ni prix. */
+export type Experience = {
+  id: string;
+  name: string;
+  category: string;
+  city: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  duration: string | null;
+  capacity: string | null;
+  season: string | null;
+  occasions: string[];
   presentation_fr: string | null;
   presentation_en: string | null;
   photo_url: string | null;
@@ -129,6 +151,11 @@ const ADDRESS_FALLBACK: Record<string, string> = {
 };
 export function addressPhoto(address: { photo_url: string | null; category: string }): string | undefined {
   return address.photo_url ?? imageFor(ADDRESS_FALLBACK[address.category]);
+}
+
+/** Photo d'une expérience : sa photo ClickUp, sinon la photo d'ambiance de sa catégorie (jamais une image d'un prestataire). */
+export function experiencePhoto(experience: { photo_url: string | null; category: string }): string | undefined {
+  return addressPhoto(experience);
 }
 
 /** Photo d'une offre : photo envoyée par l'équipe, sinon photo par code. */
