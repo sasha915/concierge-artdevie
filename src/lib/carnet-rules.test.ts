@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { addressValues, cityFromTimezone, isPublishable, sortForMember, websiteValue, type CuTask } from "./carnet-rules";
+import { addressValues, cityFromTimezone, instagramValue, isPublishable, sortForMember, websiteValue, type CuTask } from "./carnet-rules";
 
 const options = (names: string[]) => names.map((name, i) => ({ id: `opt-${name}`, name, orderindex: i }));
 
@@ -47,6 +47,7 @@ test("valeurs copiées sans aucun champ interne", () => {
     occasions: ["Discrétion"],
     price_range: "€€€",
     website: "https://kinu-gawa.com/",
+    instagram: null,
     presentation_fr: "Une table japonaise.",
     presentation_en: null,
   });
@@ -72,4 +73,14 @@ test("site : le champ « Site web » prime, l'ancien nom reste lu en repli", () 
   t.custom_fields = t.custom_fields!.map((f) => (f.id === "l" ? { ...f, name: "Site web", value: "https://www.chezgala.com" } : f));
   expect(addressValues(t)!.website).toBe("https://www.chezgala.com/");
   expect(addressValues(task())!.website).toBe("https://kinu-gawa.com/");
+});
+
+test("instagram : profil seul, autres sites refusés", () => {
+  const f = (value: string) => ({ id: "i", name: "Instagram", type: "url", value });
+  expect(instagramValue(f("https://www.instagram.com/casa_amor__/?hl=fr"))).toBe("https://www.instagram.com/casa_amor__/");
+  expect(instagramValue(f("instagram.com/chez.gala"))).toBe("https://www.instagram.com/chez.gala/");
+  expect(instagramValue(f("https://evil.com/instagram.com/x"))).toBeNull();
+  expect(instagramValue(f("https://www.instagram.com/"))).toBeNull();
+  const t = task({ extra: [f("https://www.instagram.com/kinugawaizakaya/")] });
+  expect(addressValues(t)!.instagram).toBe("https://www.instagram.com/kinugawaizakaya/");
 });

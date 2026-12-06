@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ExternalLink, MapPin } from "lucide-react";
+import { ChevronLeft, ExternalLink, Instagram, MapPin } from "lucide-react";
 import { AppShell, TopBar } from "@/components/art-de-vie/app-shell";
 import { EmptyState, ErrorState, Photo } from "@/components/art-de-vie/cards";
 import { presentationOf } from "@/components/art-de-vie/carnet";
@@ -105,6 +105,12 @@ function Page() {
                 <a href={a.website} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-full border border-foreground/24 px-4 text-[13px] text-foreground hover:bg-foreground/10">
                   <ExternalLink className="size-4" aria-hidden="true" />
                   {t("Site de l’adresse")}
+                </a>
+              )}
+              {a.instagram && (
+                <a href={a.instagram} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-full border border-foreground/24 px-4 text-[13px] text-foreground hover:bg-foreground/10">
+                  <Instagram className="size-4" aria-hidden="true" />
+                  Instagram
                 </a>
               )}
             </div>

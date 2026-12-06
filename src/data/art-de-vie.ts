@@ -54,6 +54,8 @@ export type Address = {
   occasions: string[];
   price_range: string | null;
   website: string | null;
+  /** Profil Instagram (migration 0043) ; absent tant que la colonne n'existe pas. */
+  instagram?: string | null;
   presentation_fr: string | null;
   presentation_en: string | null;
   photo_url: string | null;

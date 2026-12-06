@@ -1900,7 +1900,7 @@ export const getCarnetStatus = createServerFn({ method: "GET" })
 
 export type TeamAddress = {
   id: string; clickup_task_id: string; name: string; category: string; city: string | null; address: string | null;
-  price_range: string | null; specialties: string[]; occasions: string[]; website: string | null;
+  price_range: string | null; specialties: string[]; occasions: string[]; website: string | null; instagram?: string | null;
   presentation_fr: string | null; photo_url: string | null; synced_at: string | null;
 };
 
@@ -1909,12 +1909,12 @@ export const listTeamAddresses = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<TeamAddress[]> => {
     const { admin } = await assertTeam(context as Ctx);
-    const { data, error } = await carnetClient(admin)
-      .from("addresses")
-      .select("id, clickup_task_id, name, category, city, address, price_range, specialties, occasions, website, presentation_fr, photo_path, synced_at")
-      .order("name", { ascending: true });
+    const cols = "id, clickup_task_id, name, category, city, address, price_range, specialties, occasions, website, presentation_fr, photo_path, synced_at";
+    const read = (extra: string) => carnetClient(admin).from("addresses").select(cols + extra).order("name", { ascending: true });
+    let { data, error } = await read(", instagram");
+    if (error && /instagram/i.test(error.message)) ({ data, error } = await read(""));
     if (error) throw new Error("Le carnet n’a pas pu être chargé.");
-    const rows = (data ?? []) as Array<Omit<TeamAddress, "photo_url"> & { photo_path: string | null }>;
+    const rows = (data ?? []) as unknown as Array<Omit<TeamAddress, "photo_url"> & { photo_path: string | null }>;
     const paths = rows.map((r) => r.photo_path).filter((p): p is string => !!p);
     const signed: Record<string, string> = {};
     if (paths.length) {

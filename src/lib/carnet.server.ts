@@ -80,6 +80,7 @@ export async function syncCarnet(admin: any): Promise<{ skipped?: string; kept: 
     const existing = new Map<string, Existing>(((rows ?? []) as Existing[]).map((r) => [r.clickup_task_id, r]));
     const kept = new Set<string>();
     const photoErrors: string[] = [];
+    let hasInstagramColumn = true;
 
     for (const task of tasks) {
       const values = addressValues(task);
@@ -104,9 +105,15 @@ export async function syncCarnet(admin: any): Promise<{ skipped?: string; kept: 
           else photoErrors.push(`${values.name} (stockage : ${error.message})`);
         }
       }
-      const { error } = await admin
-        .from("addresses")
-        .upsert({ ...values, ...photo, synced_at: new Date().toISOString() }, { onConflict: "clickup_task_id" });
+      const row: Record<string, unknown> = { ...values, ...photo, synced_at: new Date().toISOString() };
+      if (!hasInstagramColumn) delete row["instagram"];
+      let { error } = await admin.from("addresses").upsert(row, { onConflict: "clickup_task_id" });
+      // Migration 0043 pas encore passée : on copie sans le lien Instagram plutôt que d'échouer.
+      if (error && /instagram/i.test(error.message)) {
+        hasInstagramColumn = false;
+        delete row["instagram"];
+        ({ error } = await admin.from("addresses").upsert(row, { onConflict: "clickup_task_id" }));
+      }
       if (error) throw new Error(`addresses: ${error.message}`);
       if (before?.photo_path && before.photo_path !== photo.photo_path) await admin.storage.from(BUCKET).remove([before.photo_path]);
     }

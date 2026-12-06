@@ -302,6 +302,13 @@
       "when": 1796514237754,
       "tag": "0042_categories_unifiees",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796518000000,
+      "tag": "0043_carnet_instagram",
+      "breakpoints": true
     }
   ]
 }

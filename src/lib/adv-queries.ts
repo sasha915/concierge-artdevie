@@ -41,12 +41,13 @@ export const offersQuery = queryOptions({
 export const addressesQuery = queryOptions({
   queryKey: ["addresses"],
   queryFn: async (): Promise<Address[]> => {
-    const { data, error } = await carnetClient(supabase)
-      .from("addresses")
-      .select("id, name, category, city, address, latitude, longitude, specialties, occasions, price_range, website, presentation_fr, presentation_en, photo_path")
-      .order("name", { ascending: true });
+    const cols = "id, name, category, city, address, latitude, longitude, specialties, occasions, price_range, website, presentation_fr, presentation_en, photo_path";
+    const read = (extra: string) => carnetClient(supabase).from("addresses").select(cols + extra).order("name", { ascending: true });
+    // Le lien Instagram arrive avec la migration 0043 : sans la colonne, on lit le reste.
+    let { data, error } = await read(", instagram");
+    if (error && /instagram/i.test(error.message)) ({ data, error } = await read(""));
     if (error) throw error;
-    const rows = data ?? [];
+    const rows = (data ?? []) as unknown as Array<Omit<Address, "photo_url"> & { photo_path: string | null }>;
     const paths = rows.map((a) => a.photo_path).filter((p): p is string => !!p);
     const signed: Record<string, string> = {};
     if (paths.length) {

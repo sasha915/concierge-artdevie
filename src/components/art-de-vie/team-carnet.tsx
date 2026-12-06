@@ -114,6 +114,7 @@ function TeamAddressCard({ address: a }: { address: TeamAddress }) {
       <div className="mt-auto flex flex-wrap gap-2 pt-4">
         <a href={clickupTaskUrl(a.clickup_task_id)} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-[12px] hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Fiche ClickUp<ExternalLink className="size-3.5" /></a>
         {a.website && <a href={a.website} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-[12px] hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Site<ExternalLink className="size-3.5" /></a>}
+                {a.instagram && <a href={a.instagram} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-[12px] hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Instagram<ExternalLink className="size-3.5" /></a>}
       </div>
     </div>
   </li>;

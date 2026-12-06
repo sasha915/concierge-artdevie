@@ -17,6 +17,7 @@ export const CARNET = {
     lien: "Site web",
     /** Ancien nom du champ « Site web » (renommé le 6 décembre), lu en repli. */
     lienAncien: "Lien (site / Instagram)",
+    instagram: "Instagram",
     visible: "Visible membres",
     presentationFr: "Présentation membres FR",
     presentationEn: "Présentation membres EN",
@@ -42,6 +43,7 @@ export type AddressValues = {
   occasions: string[];
   price_range: string | null;
   website: string | null;
+  instagram: string | null;
   presentation_fr: string | null;
   presentation_en: string | null;
 };
@@ -123,6 +125,16 @@ export function isPublishable(task: CuTask): boolean {
   return isRequestCategory(dropdownValue(field(task, CARNET.fields.categorie)));
 }
 
+/** Lien Instagram : seulement un profil instagram.com, sans paramètres de suivi. */
+export function instagramValue(f: CuField | undefined): string | null {
+  const url = websiteValue(f);
+  if (!url) return null;
+  const u = new URL(url);
+  if (!/^(www\.)?instagram\.com$/i.test(u.hostname)) return null;
+  const handle = u.pathname.split("/").filter(Boolean)[0];
+  return handle && /^[A-Za-z0-9._]{1,30}$/.test(handle) ? `https://www.instagram.com/${handle}/` : null;
+}
+
 /** Valeurs copiées dans l'application (aucune donnée interne). */
 export function addressValues(task: CuTask): AddressValues | null {
   if (!isPublishable(task)) return null;
@@ -141,6 +153,7 @@ export function addressValues(task: CuTask): AddressValues | null {
     occasions: labelValues(field(task, CARNET.fields.occasions)),
     price_range: dropdownValue(field(task, CARNET.fields.gamme)),
     website: websiteValue(field(task, CARNET.fields.lien) ?? field(task, CARNET.fields.lienAncien)),
+    instagram: instagramValue(field(task, CARNET.fields.instagram)),
     presentation_fr: textValue(field(task, CARNET.fields.presentationFr)),
     presentation_en: textValue(field(task, CARNET.fields.presentationEn)),
   };
