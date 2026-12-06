@@ -57,7 +57,7 @@ function Page() {
   return <AdminShell>
     <header className="mb-[22px] grid gap-5">
       <div>
-        <p className="eyebrow team-mention">Adresses</p>
+        <p className="eyebrow team-mention">Carnet</p>
         <Title italic="offres." className="mt-3 text-primary lg:text-[clamp(52px,6vw,88px)]">Les </Title>
         <p className="mt-2 text-[13px] text-muted-foreground">Privilèges proposés aux membres, publiés ou retirés.</p>
       </div>

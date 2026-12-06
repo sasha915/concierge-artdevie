@@ -16,7 +16,7 @@ const teamNav = [
   { to: "/admin/demandes", label: "Demandes", exact: false },
   { to: "/admin/agenda", label: "Agenda", exact: false },
   { to: "/admin/membres", label: "Membres", exact: false },
-  { to: "/admin/adresses", label: "Adresses", exact: false },
+  { to: "/admin/adresses", label: "Carnet", exact: false },
   { to: "/admin/parrainages", label: "Parrainages", exact: false, adminOnly: true },
   { to: "/admin/equipe", label: "Équipe", exact: false, adminOnly: true },
 ] as const;
@@ -63,7 +63,7 @@ export function AdminShell({ children }: { children: ReactNode; title?: string }
 
   const items = teamNav.filter((item) => isAdmin || !("adminOnly" in item));
   // « Adresses » couvre aussi l'onglet « Offres privées » (6 décembre).
-  const isActive = (to: string, exact: boolean) => (exact ? pathname === to || pathname === `${to}/` : (pathname.startsWith(to) || (to === "/admin/adresses" && (pathname.startsWith("/admin/offres") || pathname.startsWith("/admin/experiences")))) && !pathname.startsWith("/admin/demandes/nouvelle"));
+  const isActive = (to: string, exact: boolean) => (exact ? pathname === to || pathname === `${to}/` : (pathname.startsWith(to) || (to === "/admin/adresses" && (pathname.startsWith("/admin/offres") || pathname.startsWith("/admin/experiences") || pathname.startsWith("/admin/prestataires")))) && !pathname.startsWith("/admin/demandes/nouvelle"));
   const countFor = (to: string) => (to === "/admin/demandes" ? newRequests : to === "/admin/parrainages" ? pendingReferrals : 0);
   const total = newRequests + pendingReferrals;
 

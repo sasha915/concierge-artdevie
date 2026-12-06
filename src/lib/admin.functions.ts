@@ -1976,6 +1976,20 @@ export const listTeamExperiences = createServerFn({ method: "GET" })
     return rows.map(({ photo_path, ...r }) => ({ ...r, photo_url: photo_path ? signed[photo_path] ?? null : null }));
   });
 
+/** Prestataires vus par l'équipe (6 décembre) : lecture directe de ClickUp, rien n'est copié côté membres. */
+export const listTeamPrestataires = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertTeam(context as Ctx);
+    const { listPrestataires } = await import("./carnet.server");
+    try {
+      const rows = await listPrestataires();
+      return rows === null ? { ok: false as const, reason: "Le jeton ClickUp n’est pas encore enregistré dans Lovable." } : { ok: true as const, rows };
+    } catch {
+      return { ok: false as const, reason: "ClickUp n’a pas répondu. Réessayez dans un instant." };
+    }
+  });
+
 /** Copie immédiate du carnet (administrateur). */
 export const syncCarnetNow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

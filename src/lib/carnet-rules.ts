@@ -183,6 +183,38 @@ export const EXPERIENCES = {
   },
 } as const;
 
+/** Prestataires (6 décembre) : liste interne Carnet › Prestataires, lue par l'équipe seulement, jamais copiée en base. */
+export const PRESTATAIRES = { listId: "1200750000009779" } as const;
+
+export type TeamPrestataire = {
+  id: string;
+  name: string;
+  status: string;
+  metier: string | null;
+  city: string | null;
+  zone: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  instagram: string | null;
+};
+
+/** Fiche prestataire vue par l'équipe : coordonnées utiles, ni tarifs, ni conditions, ni note interne. */
+export function prestataireValues(task: CuTask): TeamPrestataire {
+  return {
+    id: task.id,
+    name: task.name.trim(),
+    status: task.status?.status ?? "",
+    metier: dropdownValue(field(task, "Métier")),
+    city: dropdownValue(field(task, "Ville")),
+    zone: textValue(field(task, "Zone d'intervention")),
+    phone: textValue(field(task, "Téléphone réservation")),
+    email: textValue(field(task, "E-mail")),
+    website: websiteValue(field(task, "Site web")),
+    instagram: instagramValue(field(task, "Instagram")),
+  };
+}
+
 /** Nombre d'expériences prêtes à partir duquel l'onglet « Expériences » s'ouvre aux membres (décision du 6 décembre). */
 export const EXPERIENCES_MIN = 8;
 

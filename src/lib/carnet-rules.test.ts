@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { addressValues, cityFromTimezone, experienceValues, instagramValue, isExperiencePublishable, isOfferCurrent, isPublishable, sortForMember, websiteValue, type CuTask } from "./carnet-rules";
+import { addressValues, cityFromTimezone, experienceValues, instagramValue, isExperiencePublishable, isOfferCurrent, isPublishable, prestataireValues, sortForMember, websiteValue, type CuTask } from "./carnet-rules";
 
 const options = (names: string[]) => names.map((name, i) => ({ id: `opt-${name}`, name, orderindex: i }));
 
@@ -140,4 +140,21 @@ test("offres : échues le lendemain de leur date de fin", () => {
   expect(isOfferCurrent({ ends_on: null }, "2026-12-06")).toBe(true);
   expect(isOfferCurrent({ ends_on: "2026-12-06" }, "2026-12-06")).toBe(true);
   expect(isOfferCurrent({ ends_on: "2026-12-05" }, "2026-12-06")).toBe(false);
+});
+
+test("prestataires : coordonnées pour l'équipe, ni tarifs ni conditions", () => {
+  const v = prestataireValues({
+    id: "p1",
+    name: " Marins de Paris ",
+    status: { status: "à qualifier" },
+    custom_fields: [
+      { id: "m", name: "Métier", type: "drop_down", value: 1, type_config: { options: options(["Chef", "Yacht et bateau"]) } },
+      { id: "t", name: "Téléphone réservation", type: "phone", value: "+33 6 00 00 00 00" },
+      { id: "tn", name: "Tarifs négociés", type: "short_text", value: "1 200 € la croisière" },
+      { id: "cc", name: "Conditions & commission", type: "text", value: "10 %" },
+    ],
+  });
+  expect(v).toMatchObject({ name: "Marins de Paris", metier: "Yacht et bateau", phone: "+33 6 00 00 00 00", status: "à qualifier" });
+  expect(JSON.stringify(v)).not.toContain("1 200");
+  expect(JSON.stringify(v)).not.toContain("10 %");
 });

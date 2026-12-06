@@ -3,7 +3,7 @@
  * ClickUp reste la référence ; l'application ne garde que les adresses publiables (carnet-rules.ts)
  * et leurs photos, copiées dans l'espace privé « address-photos ».
  */
-import { CARNET, EXPERIENCES, addressValues, experienceValues, field, photoAttachment, type CuField, type CuTask } from "./carnet-rules";
+import { CARNET, EXPERIENCES, PRESTATAIRES, addressValues, experienceValues, field, photoAttachment, prestataireValues, type CuField, type CuTask, type TeamPrestataire } from "./carnet-rules";
 
 const API = "https://api.clickup.com/api/v2";
 const BUCKET = "address-photos";
@@ -229,4 +229,11 @@ export async function linkDemandeToAddress(demandeTaskId: string, addressTaskId:
   if (addressTaskId) {
     await cu(`/task/${addressTaskId}/field/${fieldId}`, { method: "POST", body: { value: { add: [demandeTaskId], rem: [] } } });
   }
+}
+
+/** Prestataires (6 décembre) : lus en direct dans ClickUp pour l'équipe, jamais enregistrés dans l'application. */
+export async function listPrestataires(): Promise<TeamPrestataire[] | null> {
+  if (!token()) return null;
+  const tasks = await carnetTasks(PRESTATAIRES.listId);
+  return tasks.map(prestataireValues).sort((a, b) => a.name.localeCompare(b.name, "fr"));
 }

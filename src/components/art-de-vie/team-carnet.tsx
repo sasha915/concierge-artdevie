@@ -6,18 +6,19 @@ import { ExternalLink, MapPin } from "lucide-react";
 import { ChipCount, chipClass, segmentClass, segmentGroupClass } from "./chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addressPhoto } from "@/data/art-de-vie";
-import { CLICKUP_PRESTATAIRES_URL, clickupTaskUrl, teamAddressesQuery, teamExperiencesQuery, teamRoleQuery } from "@/lib/admin-queries";
+import { CLICKUP_PRESTATAIRES_URL, clickupTaskUrl, teamAddressesQuery, teamExperiencesQuery, teamPrestatairesQuery, teamRoleQuery } from "@/lib/admin-queries";
 import { getCarnetStatus, syncCarnetNow, type TeamAddress, type TeamExperience } from "@/lib/admin.functions";
 import { REQUEST_CATEGORIES, currentCategory } from "@/lib/request-categories";
 import { cn } from "@/lib/utils";
 
-/** Onglets de l'entrée « Adresses » côté équipe (6 décembre) : adresses, expériences (toute l'équipe), offres (administrateurs). */
-export function TeamCatalogTabs({ active }: { active: "adresses" | "experiences" | "offres" }) {
+/** Onglets de l'entrée « Carnet » côté équipe (6 décembre) : adresses, expériences, prestataires (toute l'équipe), offres (administrateurs). */
+export function TeamCatalogTabs({ active }: { active: "adresses" | "experiences" | "prestataires" | "offres" }) {
   const { data: role = null } = useQuery(teamRoleQuery);
   return (
-    <nav aria-label="Carnet, expériences et offres" className={cn(segmentGroupClass, "flex w-full md:inline-flex md:w-auto md:justify-self-start")}>
+    <nav aria-label="Carnet" className={cn(segmentGroupClass, "no-scrollbar flex w-full overflow-x-auto md:inline-flex md:w-auto md:justify-self-start")}>
       <Link to="/admin/adresses" aria-current={active === "adresses" ? "page" : undefined} className={segmentClass(active === "adresses", "flex-1 md:flex-none md:px-6")}>Adresses</Link>
       <Link to="/admin/experiences" aria-current={active === "experiences" ? "page" : undefined} className={segmentClass(active === "experiences", "flex-1 md:flex-none md:px-6")}>Expériences</Link>
+      <Link to="/admin/prestataires" aria-current={active === "prestataires" ? "page" : undefined} className={segmentClass(active === "prestataires", "flex-1 md:flex-none md:px-6")}>Prestataires</Link>
       {role === "admin" && <Link to="/admin/offres" aria-current={active === "offres" ? "page" : undefined} className={segmentClass(active === "offres", "flex-1 md:flex-none md:px-6")}>Offres privées</Link>}
     </nav>
   );
@@ -136,7 +137,7 @@ export function TeamExperiences() {
   return <div className="grid gap-5">
     <p className="text-[12px] leading-5 text-muted-foreground">
       {experiences.length} expérience{experiences.length > 1 ? "s" : ""} visible{experiences.length > 1 ? "s" : ""} des membres. L’onglet « Expériences » de l’application s’ouvre à partir de 8.
-      {" "}Les prestataires se consultent dans ClickUp : <a href={CLICKUP_PRESTATAIRES_URL} target="_blank" rel="noopener noreferrer" className="underline">Carnet › Prestataires</a>.
+      {" "}Le prestataire de chaque expérience se lit dans le champ « Réalisée par » de sa fiche ClickUp.
     </p>
     {experiences.length === 0
       ? <p className="team-panel rounded-[28px] p-6 text-[14px] text-muted-foreground">Aucune expérience n’est encore visible des membres. Dans ClickUp (Carnet › Expériences), passez une fiche en « prête », choisissez sa catégorie, rédigez ses présentations, cochez « Visible membres », puis copiez le carnet.</p>
@@ -162,4 +163,53 @@ function TeamExperienceCard({ experience: e }: { experience: TeamExperience }) {
       </div>
     </div>
   </li>;
+}
+
+/**
+ * Prestataires vus par l'équipe (6 décembre) : lus en direct dans ClickUp (Carnet › Prestataires), jamais copiés
+ * dans l'application ni montrés aux membres. Coordonnées utiles seulement : ni tarifs, ni conditions, ni note interne.
+ */
+export function TeamPrestataires() {
+  const { data, isLoading, isError, refetch } = useQuery(teamPrestatairesQuery);
+  const [metier, setMetier] = useState("Tous");
+  const [query, setQuery] = useState("");
+  const rows = data?.ok ? data.rows : [];
+  const metiers = useMemo(() => [...new Set(rows.map((r) => r.metier).filter((m): m is string => !!m))].sort((a, b) => a.localeCompare(b, "fr")), [rows]);
+  const q = query.trim().toLowerCase();
+  const shown = rows.filter((r) => (metier === "Tous" || r.metier === metier) && (!q || [r.name, r.city, r.zone, r.metier].some((v) => v?.toLowerCase().includes(q))));
+
+  if (isLoading) return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><Skeleton className="h-48 rounded-[24px] bg-primary/10" /><Skeleton className="h-48 rounded-[24px] bg-primary/10" /></div>;
+  if (isError || (data && !data.ok)) return <div className="team-panel rounded-[28px] p-6 text-[14px]">{data && !data.ok ? data.reason : "Les prestataires n’ont pas pu être chargés."} <button type="button" onClick={() => void refetch()} className="underline">Réessayer</button></div>;
+
+  return <div className="grid gap-5">
+    <div className="flex flex-wrap items-center gap-2">
+      <div role="group" aria-label="Métier" className="flex flex-wrap gap-1">
+        <button type="button" aria-pressed={metier === "Tous"} onClick={() => setMetier("Tous")} className={chipClass(metier === "Tous")}>Tous<ChipCount on={metier === "Tous"} value={rows.length} /></button>
+        {metiers.map((m) => <button key={m} type="button" aria-pressed={metier === m} onClick={() => setMetier(m)} className={chipClass(metier === m)}>{m}<ChipCount on={metier === m} value={rows.filter((r) => r.metier === m).length} /></button>)}
+      </div>
+      <label className="ml-auto"><span className="sr-only">Rechercher un prestataire</span>
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nom, ville, zone…" className="h-9 w-56 rounded-full border border-border bg-card px-4 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+      </label>
+    </div>
+    <p className="text-[12px] leading-5 text-muted-foreground">
+      {shown.length} prestataire{shown.length > 1 ? "s" : ""}, lus dans ClickUp (<a href={CLICKUP_PRESTATAIRES_URL} target="_blank" rel="noopener noreferrer" className="underline">Carnet › Prestataires</a>). Liste interne : jamais montrée aux membres. Tarifs et conditions sur la fiche ClickUp.
+      {rows.some((r) => !r.metier) ? " Les fiches sans métier apparaissent seulement sous « Tous »." : ""}
+    </p>
+    <ul className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {shown.map((r) => <li key={r.id} className="team-panel flex min-w-0 flex-col rounded-[24px] p-5">
+        <p className="eyebrow team-mention">{[r.metier ?? "Métier à préciser", r.status].filter(Boolean).join(" · ")}</p>
+        <h2 className="mt-2 text-[18px] leading-tight text-primary">{r.name}</h2>
+        {(r.city || r.zone) && <p className="mt-1 flex items-start gap-1.5 text-[13px] text-muted-foreground"><MapPin className="mt-0.5 size-3.5 shrink-0" />{[r.city, r.zone].filter(Boolean).join(" · ")}</p>}
+        <div className="mt-3 grid gap-1 text-[13px]">
+          {r.phone && <a href={`tel:${r.phone.replace(/\s/g, "")}`} className="underline-offset-4 hover:underline">{r.phone}</a>}
+          {r.email && <a href={`mailto:${r.email}`} className="break-all underline-offset-4 hover:underline">{r.email}</a>}
+        </div>
+        <div className="mt-auto flex flex-wrap gap-2 pt-4">
+          <a href={clickupTaskUrl(r.id)} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-[12px] hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Fiche ClickUp<ExternalLink className="size-3.5" /></a>
+          {r.website && <a href={r.website} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-[12px] hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Site<ExternalLink className="size-3.5" /></a>}
+          {r.instagram && <a href={r.instagram} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-[12px] hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Instagram<ExternalLink className="size-3.5" /></a>}
+        </div>
+      </li>)}
+    </ul>
+  </div>;
 }

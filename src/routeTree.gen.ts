@@ -24,6 +24,7 @@ import { Route as AuthenticatedAdminEquipeRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminExperiencesRouteImport } from './routes/_authenticated/admin.experiences'
 import { Route as AuthenticatedAdminOffresRouteImport } from './routes/_authenticated/admin.offres'
 import { Route as AuthenticatedAdminParrainagesRouteImport } from './routes/_authenticated/admin.parrainages'
+import { Route as AuthenticatedAdminPrestatairesRouteImport } from './routes/_authenticated/admin.prestataires'
 import { Route as AuthenticatedAdminReponsesTypesRouteImport } from './routes/_authenticated/admin.reponses-types'
 import { Route as AuthenticatedAdressesIndexRouteImport } from './routes/_authenticated/adresses.index'
 import { Route as AuthenticatedAdressesAddressIdRouteImport } from './routes/_authenticated/adresses.$addressId'
@@ -133,6 +134,12 @@ const AuthenticatedAdminParrainagesRoute =
   AuthenticatedAdminParrainagesRouteImport.update({
     id: '/parrainages',
     path: '/parrainages',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPrestatairesRoute =
+  AuthenticatedAdminPrestatairesRouteImport.update({
+    id: '/prestataires',
+    path: '/prestataires',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminReponsesTypesRoute =
@@ -321,6 +328,7 @@ export interface FileRoutesByFullPath {
   '/admin/experiences': typeof AuthenticatedAdminExperiencesRoute
   '/admin/offres': typeof AuthenticatedAdminOffresRoute
   '/admin/parrainages': typeof AuthenticatedAdminParrainagesRoute
+  '/admin/prestataires': typeof AuthenticatedAdminPrestatairesRoute
   '/admin/reponses-types': typeof AuthenticatedAdminReponsesTypesRoute
   '/adresses/$addressId': typeof AuthenticatedAdressesAddressIdRoute
   '/demandes/$requestId': typeof AuthenticatedDemandesRequestIdRoute
@@ -365,6 +373,7 @@ export interface FileRoutesByTo {
   '/admin/experiences': typeof AuthenticatedAdminExperiencesRoute
   '/admin/offres': typeof AuthenticatedAdminOffresRoute
   '/admin/parrainages': typeof AuthenticatedAdminParrainagesRoute
+  '/admin/prestataires': typeof AuthenticatedAdminPrestatairesRoute
   '/admin/reponses-types': typeof AuthenticatedAdminReponsesTypesRoute
   '/adresses/$addressId': typeof AuthenticatedAdressesAddressIdRoute
   '/demandes/$requestId': typeof AuthenticatedDemandesRequestIdRoute
@@ -412,6 +421,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/experiences': typeof AuthenticatedAdminExperiencesRoute
   '/_authenticated/admin/offres': typeof AuthenticatedAdminOffresRoute
   '/_authenticated/admin/parrainages': typeof AuthenticatedAdminParrainagesRoute
+  '/_authenticated/admin/prestataires': typeof AuthenticatedAdminPrestatairesRoute
   '/_authenticated/admin/reponses-types': typeof AuthenticatedAdminReponsesTypesRoute
   '/_authenticated/adresses/$addressId': typeof AuthenticatedAdressesAddressIdRoute
   '/_authenticated/demandes/$requestId': typeof AuthenticatedDemandesRequestIdRoute
@@ -459,6 +469,7 @@ export interface FileRouteTypes {
     | '/admin/experiences'
     | '/admin/offres'
     | '/admin/parrainages'
+    | '/admin/prestataires'
     | '/admin/reponses-types'
     | '/adresses/$addressId'
     | '/demandes/$requestId'
@@ -503,6 +514,7 @@ export interface FileRouteTypes {
     | '/admin/experiences'
     | '/admin/offres'
     | '/admin/parrainages'
+    | '/admin/prestataires'
     | '/admin/reponses-types'
     | '/adresses/$addressId'
     | '/demandes/$requestId'
@@ -549,6 +561,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/experiences'
     | '/_authenticated/admin/offres'
     | '/_authenticated/admin/parrainages'
+    | '/_authenticated/admin/prestataires'
     | '/_authenticated/admin/reponses-types'
     | '/_authenticated/adresses/$addressId'
     | '/_authenticated/demandes/$requestId'
@@ -696,6 +709,13 @@ declare module '@tanstack/react-router' {
       path: '/parrainages'
       fullPath: '/admin/parrainages'
       preLoaderRoute: typeof AuthenticatedAdminParrainagesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/prestataires': {
+      id: '/_authenticated/admin/prestataires'
+      path: '/prestataires'
+      fullPath: '/admin/prestataires'
+      preLoaderRoute: typeof AuthenticatedAdminPrestatairesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/reponses-types': {
@@ -911,6 +931,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminExperiencesRoute: typeof AuthenticatedAdminExperiencesRoute
   AuthenticatedAdminOffresRoute: typeof AuthenticatedAdminOffresRoute
   AuthenticatedAdminParrainagesRoute: typeof AuthenticatedAdminParrainagesRoute
+  AuthenticatedAdminPrestatairesRoute: typeof AuthenticatedAdminPrestatairesRoute
   AuthenticatedAdminReponsesTypesRoute: typeof AuthenticatedAdminReponsesTypesRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminDemandesRequestIdRoute: typeof AuthenticatedAdminDemandesRequestIdRoute
@@ -927,6 +948,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminExperiencesRoute: AuthenticatedAdminExperiencesRoute,
   AuthenticatedAdminOffresRoute: AuthenticatedAdminOffresRoute,
   AuthenticatedAdminParrainagesRoute: AuthenticatedAdminParrainagesRoute,
+  AuthenticatedAdminPrestatairesRoute: AuthenticatedAdminPrestatairesRoute,
   AuthenticatedAdminReponsesTypesRoute: AuthenticatedAdminReponsesTypesRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminDemandesRequestIdRoute:
