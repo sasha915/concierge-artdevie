@@ -1,6 +1,6 @@
 /** Règles de facturation d'une prestation (lot 4.2) — pures, testées, partagées serveur et écran. */
 
-export const COMMISSION_RATES: Record<string, number> = { Essentiel: 0.1, Signature: 0 };
+export const COMMISSION_RATES: Record<string, number> = { Essentiel: 0.1, Signature: 0, Club: 0 };
 
 export function commissionRate(plan: string | null | undefined): number {
   return COMMISSION_RATES[plan ?? ""] ?? 0;

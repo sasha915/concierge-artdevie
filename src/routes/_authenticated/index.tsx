@@ -29,6 +29,7 @@ import { getTimeZone, minutesIn, todayIn } from "@/lib/timezone";
 import { useDelegation } from "@/components/art-de-vie/use-delegation";
 import { DelegateHome } from "@/components/art-de-vie/delegate";
 import { Avatar, useMyAvatar } from "@/components/art-de-vie/avatar";
+import { hasAssignedConcierge } from "@/lib/plan-rules";
 
 export const Route = createFileRoute("/_authenticated/")({
   beforeLoad: async () => {
@@ -200,8 +201,8 @@ function MemberHome() {
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] || "";
   const conciergeFirstName = profile?.concierge_referent?.split(/\s+/)[0] ?? null;
   const whatsappDigits = profile?.concierge_whatsapp?.replace(/[^0-9]/g, "") ?? "";
-  // Concierge attribué (Signature) : nommé seulement si son nom et son WhatsApp sont sur la fiche.
-  const showConcierge = profile?.plan === "Signature" && Boolean(conciergeFirstName) && whatsappDigits.length > 0;
+  // Concierge attribué (Signature, Club) : nommé seulement si son nom et son WhatsApp sont sur la fiche.
+  const showConcierge = hasAssignedConcierge(profile?.plan) && Boolean(conciergeFirstName) && whatsappDigits.length > 0;
   const whatsappUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(t("Bonjour {name}, j’aimerais échanger avec vous.", { name: conciergeFirstName ?? "" }))}`;
   const { data: hotline } = useQuery({ ...hotlineQuery, enabled: !!profile && !showConcierge });
   const hotlineUrl = !showConcierge && hotline?.digits ? `https://wa.me/${hotline.digits}?text=${encodeURIComponent(t("Bonjour, j’aimerais échanger avec la conciergerie."))}` : null;

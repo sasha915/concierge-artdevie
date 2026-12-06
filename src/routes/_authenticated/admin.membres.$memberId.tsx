@@ -20,6 +20,7 @@ import { monthLabel, shiftMonth, WELCOME_STEPS } from "@/lib/member-rules";
 import { delegateStatusLabel } from "@/lib/delegate-rules";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, PlanSelect } from "./admin.membres.index";
+import { hasAssignedConcierge, type MemberPlan } from "@/lib/plan-rules";
 
 export const Route = createFileRoute("/_authenticated/admin/membres/$memberId")({ head: () => ({ meta: [{ title: "Fiche membre — Art de Vie" }, { name: "description", content: "Détail d’un membre, ses demandes et ses factures." }, ] }), component: Page });
 
@@ -60,7 +61,7 @@ function Page() {
     e.preventDefault();
     setBusy(true); setError(null); setNotice(null);
     try {
-      const r = await save({ data: { id: memberId, ...form, plan: form.plan as "Essentiel" | "Signature" } });
+      const r = await save({ data: { id: memberId, ...form, plan: form.plan as MemberPlan } });
       if (!r.ok) { setError(r.reason); return; }
       setNotice("Les informations ont été enregistrées.");
       await queryClient.invalidateQueries({ queryKey: ["admin"] });
@@ -116,11 +117,12 @@ function Page() {
           <Field label="Nom complet"><Input value={form.fullName} onChange={(e) => set("fullName", e.target.value)} required maxLength={80} /></Field>
           <Field label="Téléphone"><Input value={form.phone} onChange={(e) => set("phone", e.target.value)} maxLength={40} /></Field>
           <Field label="Formule"><PlanSelect value={form.plan} onChange={(v) => set("plan", v)} /></Field>
+          {form.plan === "Club" && <p className="text-[12px] leading-5 text-muted-foreground">Adhésion prise en charge par le club : aucun prélèvement au membre, aucune commission sur ses prestations.</p>}
           <Field label="Rôle affiché"><Input value={form.roleLabel} onChange={(e) => set("roleLabel", e.target.value)} maxLength={60} /></Field>
-          {form.plan === "Signature" ? <>
+          {hasAssignedConcierge(form.plan) ? <>
           <Field label="Concierge attribué"><Input value={form.conciergeReferent} onChange={(e) => set("conciergeReferent", e.target.value)} required maxLength={60} /></Field>
           <Field label="WhatsApp du concierge attribué"><Input type="tel" value={form.conciergeWhatsapp} onChange={(e) => set("conciergeWhatsapp", e.target.value)} required pattern="[+0-9 ().-]{8,30}" maxLength={30} /></Field>
-        </> : <p className="text-[12px] leading-5 text-muted-foreground">Hors Signature, le concierge est choisi à chaque demande.</p>}
+        </> : <p className="text-[12px] leading-5 text-muted-foreground">En Essentiel, le concierge est choisi à chaque demande.</p>}
         </div>
         <Button type="submit" variant="primary" size="lg" className="mt-5 w-full lg:w-auto" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer"}</Button>
       </form>}

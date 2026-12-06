@@ -108,7 +108,7 @@ export async function syncMember(admin: any, memberId: string, dir: Directory): 
     name: p.full_name.trim() || "Membre",
     status: ficheStatus(p.disabled_at),
     formule: CLICKUP.options.formule[p.plan] ?? null,
-    concierge: p.plan === "Signature" ? await dir.byName(p.concierge_referent) : null,
+    concierge: p.plan === "Signature" || p.plan === "Club" ? await dir.byName(p.concierge_referent) : null,
   };
   let taskId: string | null = p.clickup_task_id;
   let state: Partial<FicheValues> | null = p.clickup_state;

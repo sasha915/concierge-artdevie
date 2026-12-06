@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { carnetClient } from "./carnet-client";
 import { REQUEST_CATEGORIES } from "./request-categories";
+import { MEMBER_PLANS, hasAssignedConcierge, isClubPaid } from "./plan-rules";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -88,19 +89,19 @@ async function memberSubscription(admin: any, memberId: string): Promise<{ custo
 }
 
 /**
- * Concierge attribué (décision de Sasha, 29 octobre) : obligatoire pour un membre Signature (nom et WhatsApp).
- * Pour les autres formules, le concierge est choisi à chaque demande : la fiche n'en porte pas.
+ * Concierge attribué (décisions de Sasha, 29 octobre et 6 décembre) : obligatoire pour un membre Signature ou Club
+ * (nom et WhatsApp). Pour Essentiel, le concierge est choisi à chaque demande : la fiche n'en porte pas.
  */
 function signatureNeedsWhatsapp(v: { plan: string; conciergeReferent?: string | undefined; conciergeWhatsapp?: string | undefined }, ctx: z.RefinementCtx) {
-  if (v.plan !== "Signature") return;
-  if (!(v.conciergeReferent ?? "").trim()) ctx.addIssue({ code: "custom", path: ["conciergeReferent"], message: "Un membre Signature a toujours un concierge attribué : indiquez son nom." });
-  if ((v.conciergeWhatsapp ?? "").replace(/[^0-9]/g, "").length < 8) ctx.addIssue({ code: "custom", path: ["conciergeWhatsapp"], message: "Indiquez le WhatsApp du concierge attribué au membre Signature." });
+  if (!hasAssignedConcierge(v.plan)) return;
+  if (!(v.conciergeReferent ?? "").trim()) ctx.addIssue({ code: "custom", path: ["conciergeReferent"], message: `Un membre ${v.plan} a toujours un concierge attribué : indiquez son nom.` });
+  if ((v.conciergeWhatsapp ?? "").replace(/[^0-9]/g, "").length < 8) ctx.addIssue({ code: "custom", path: ["conciergeWhatsapp"], message: `Indiquez le WhatsApp du concierge attribué au membre ${v.plan}.` });
 }
 
 const memberFields = {
   fullName: z.string().trim().min(2).max(80),
   phone: z.string().trim().max(40).optional().or(z.literal("")),
-  plan: z.enum(["Essentiel", "Signature"]),
+  plan: z.enum(MEMBER_PLANS),
   roleLabel: z.string().trim().max(60).optional().or(z.literal("")),
   conciergeReferent: z.string().trim().max(60).optional().or(z.literal("")),
   conciergeWhatsapp: z.string().trim().max(30).optional().or(z.literal("")),
@@ -160,9 +161,9 @@ export const createMember = createServerFn({ method: "POST" })
       phone: data.phone || null,
       plan: data.plan,
       role_label: data.roleLabel || `Membre ${data.plan}`,
-      // Hors Signature, aucun concierge sur la fiche : il est choisi à chaque demande.
-      concierge_referent: data.plan === "Signature" ? data.conciergeReferent || null : null,
-      concierge_whatsapp: data.plan === "Signature" ? data.conciergeWhatsapp || null : null,
+      // Essentiel : aucun concierge sur la fiche, il est choisi à chaque demande.
+      concierge_referent: hasAssignedConcierge(data.plan) ? data.conciergeReferent || null : null,
+      concierge_whatsapp: hasAssignedConcierge(data.plan) ? data.conciergeWhatsapp || null : null,
     }).eq("id", created.user.id).select("id").maybeSingle();
     if (profileError || !saved) {
       // Fiche incomplète : le compte est retiré pour ne pas laisser un membre à la formule par défaut.
@@ -181,7 +182,23 @@ export const updateMember = createServerFn({ method: "POST" })
     const { data: before } = await admin.from("profiles").select("plan").eq("id", data.id).maybeSingle();
     // Retour arrière chez Mollie si la fiche ne peut pas être enregistrée après l'ajustement du prélèvement.
     let undoMollie: (() => Promise<void>) | null = null;
-    if (before && before.plan !== data.plan) {
+    let stopDebit = false;
+    if (before && before.plan !== data.plan && isClubPaid(data.plan)) {
+      // Passage en Club (6 décembre) : l'adhésion est payée par le club, le prélèvement du membre est arrêté.
+      const sub = await memberSubscription(admin, data.id);
+      if (sub) {
+        try {
+          const { mollie } = await import("./mollie.server");
+          await mollie(`/customers/${sub.customerId}/subscriptions/${sub.subscriptionId}`, { method: "DELETE" });
+        } catch (err) {
+          if (!String(err).includes("Mollie 404") && !String(err).includes("Mollie 422")) {
+            console.error("[updateMember] abonnement Mollie non arrêté", err);
+            return { ok: false as const, reason: "Le prélèvement automatique n’a pas pu être arrêté ; la formule n’a pas été changée." };
+          }
+        }
+        stopDebit = true;
+      }
+    } else if (before && before.plan !== data.plan) {
       const sub = await memberSubscription(admin, data.id);
       if (sub) {
         const { data: plan } = await admin.from("membership_plans").select("name, price_cents, period").eq("name", data.plan).maybeSingle();
@@ -213,12 +230,17 @@ export const updateMember = createServerFn({ method: "POST" })
       phone: data.phone || null,
       plan: data.plan,
       role_label: data.roleLabel || `Membre ${data.plan}`,
-      // Hors Signature, aucun concierge sur la fiche : il est choisi à chaque demande.
-      concierge_referent: data.plan === "Signature" ? data.conciergeReferent || null : null,
-      concierge_whatsapp: data.plan === "Signature" ? data.conciergeWhatsapp || null : null,
+      // Essentiel : aucun concierge sur la fiche, il est choisi à chaque demande.
+      concierge_referent: hasAssignedConcierge(data.plan) ? data.conciergeReferent || null : null,
+      concierge_whatsapp: hasAssignedConcierge(data.plan) ? data.conciergeWhatsapp || null : null,
+      ...(stopDebit ? { mollie_subscription_id: null } : {}),
     }).eq("id", data.id);
     if (error) {
       if (undoMollie) await undoMollie();
+      if (stopDebit) {
+        await admin.from("profiles").update({ mollie_subscription_id: null }).eq("id", data.id);
+        return { ok: false as const, reason: "Le prélèvement a été arrêté, mais la formule n’a pas pu être enregistrée : réessayez." };
+      }
       return { ok: false as const, reason: "La modification a échoué ; le prélèvement garde l’ancien tarif." };
     }
     return { ok: true as const };
@@ -1083,9 +1105,9 @@ export const createRequestInvoice = createServerFn({ method: "POST" })
 // ---- Lot 4.3 : « À surveiller », préférences du membre ----
 
 async function dashboardWatch(admin: any, role: TeamRole, rows: Array<{ id: string; title: string; status: string; created_at: string; member_name: string; user_id: string }>, teamIdList: string[], names: Map<string, string>, members: Array<{ id: string; full_name: string; valid_until: string | null; disabled_at: string | null; plan?: string | null; concierge_whatsapp?: string | null; concierge_referent?: string | null }>) {
-  // Seuls les membres Signature ont un concierge attribué : fiche à compléter si son nom ou son WhatsApp manque.
+  // Seuls les membres Signature et Club ont un concierge attribué : fiche à compléter si son nom ou son WhatsApp manque.
   const signatureWithoutWhatsapp = members
-    .filter((m) => !m.disabled_at && !teamIdList.includes(m.id) && m.plan === "Signature"
+    .filter((m) => !m.disabled_at && !teamIdList.includes(m.id) && hasAssignedConcierge(m.plan)
       && !((m.concierge_referent ?? "").trim().length > 0 && (m.concierge_whatsapp ?? "").replace(/[^0-9]/g, "").length >= 8))
     .map((m) => ({ id: m.id, full_name: m.full_name }));
   const { isStaleRequest, isRenewalDue, waitingLabel, notificationFailureLabel, FAILED_INVOICE_STATUSES } = await import("./watch-rules");

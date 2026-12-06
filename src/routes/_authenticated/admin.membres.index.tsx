@@ -16,6 +16,7 @@ import { Title } from "@/components/art-de-vie/v3";
 import { membersQuery, type AdminMember } from "@/lib/admin-queries";
 import { convertReferral, createMember, sendMemberInvite, setMemberDisabled } from "@/lib/admin.functions";
 import { useNavigate } from "@tanstack/react-router";
+import { MEMBER_PLANS, hasAssignedConcierge, type MemberPlan } from "@/lib/plan-rules";
 
 export const Route = createFileRoute("/_authenticated/admin/membres/")({ validateSearch: (search: Record<string, unknown>): { nom?: string | undefined; email?: string | undefined; parrainage?: string | undefined } => ({ nom: typeof search["nom"] === "string" ? search["nom"] : undefined, email: typeof search["email"] === "string" ? search["email"] : undefined, parrainage: typeof search["parrainage"] === "string" ? search["parrainage"] : undefined }), head: () => ({ meta: [{ title: "Membres — Équipe Art de Vie" }, { name: "description", content: "Gérez les membres invités de la conciergerie Art de Vie." }, ] }), component: Page });
 
@@ -59,7 +60,7 @@ function Page() {
     e.preventDefault();
     setBusy(true); setError(null); setNotice(null);
     try {
-      const r = await create({ data: { ...form, plan: form.plan as "Essentiel" | "Signature" } });
+      const r = await create({ data: { ...form, plan: form.plan as MemberPlan } });
       if (!r.ok) { setError(r.reason); return; }
       if (prefill.parrainage) {
         const linked = await convert({ data: { referralId: prefill.parrainage, memberId: r.id } });
@@ -156,10 +157,11 @@ function Page() {
         <Field label="Adresse email"><Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} required maxLength={160} /></Field>
         <Field label="Téléphone"><Input value={form.phone} onChange={(e) => set("phone", e.target.value)} maxLength={40} /></Field>
         <Field label="Formule"><PlanSelect value={form.plan} onChange={(v) => set("plan", v)} /></Field>
-        {form.plan === "Signature" ? <>
+        {form.plan === "Club" && <p className="text-[12px] leading-5 text-muted-foreground">Adhésion prise en charge par le club : aucun prélèvement au membre, aucune commission sur ses prestations.</p>}
+        {hasAssignedConcierge(form.plan) ? <>
           <Field label="Concierge attribué"><Input value={form.conciergeReferent} onChange={(e) => set("conciergeReferent", e.target.value)} required maxLength={60} /></Field>
           <Field label="WhatsApp du concierge attribué"><Input type="tel" value={form.conciergeWhatsapp} onChange={(e) => set("conciergeWhatsapp", e.target.value)} required pattern="[+0-9 ().-]{8,30}" maxLength={30} /></Field>
-        </> : <p className="text-[12px] leading-5 text-muted-foreground">Hors Signature, le concierge est choisi à chaque demande.</p>}
+        </> : <p className="text-[12px] leading-5 text-muted-foreground">En Essentiel, le concierge est choisi à chaque demande.</p>}
       </div>
       <Button type="submit" variant="primary" size="lg" className="mt-6 w-full" disabled={busy}>{busy ? "Création…" : "Créer le membre"}</Button>
     </form>
@@ -180,8 +182,7 @@ export function Field({ label, children }: { label: string; children: React.Reac
 }
 
 export function PlanSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return <div className="flex gap-2">
-    <button type="button" aria-pressed={value === "Essentiel"} className={chipClass(value === "Essentiel")} onClick={() => onChange("Essentiel")}>Essentiel</button>
-    <button type="button" aria-pressed={value === "Signature"} className={chipClass(value === "Signature")} onClick={() => onChange("Signature")}>Signature</button>
+  return <div className="flex flex-wrap gap-2">
+    {MEMBER_PLANS.map((p) => <button key={p} type="button" aria-pressed={value === p} className={chipClass(value === p)} onClick={() => onChange(p)}>{p}</button>)}
   </div>;
 }

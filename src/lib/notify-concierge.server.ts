@@ -1,6 +1,8 @@
 // Envoi WhatsApp à la conciergerie (API WhatsApp Cloud). À n'importer que côté serveur.
 // Une notification en échec ne bloque jamais l'action qui l'a déclenchée : on renvoie un état, jamais d'exception.
 
+import { hasAssignedConcierge } from "./plan-rules";
+
 export type ConciergeRequest = {
   id: string;
   user_id: string;
@@ -60,13 +62,13 @@ async function sendConciergeAlert(req: ConciergeRequest, message?: string): Prom
   const essentielNumber = process.env["ESSENTIEL_CONCIERGE_WHATSAPP"];
   const token = process.env["WHATSAPP_API_TOKEN"];
   const phoneNumberId = process.env["WHATSAPP_PHONE_NUMBER_ID"];
-  // Signature : le concierge attribué d'abord ; autres formules (concierge choisi à chaque demande) et repli : le numéro commun.
-  const recipients = conciergeRecipients(profile.plan === "Signature" ? profile.concierge_whatsapp : null, essentielNumber ?? null);
+  // Signature et Club : le concierge attribué d'abord ; autres formules (concierge choisi à chaque demande) et repli : le numéro commun.
+  const recipients = conciergeRecipients(hasAssignedConcierge(profile.plan) ? profile.concierge_whatsapp : null, essentielNumber ?? null);
   if (recipients.length === 0) {
     console.warn("notification WhatsApp non envoyée : aucun numéro (concierge ni ESSENTIEL_CONCIERGE_WHATSAPP)");
     return { skipped: "missing_recipient" };
   }
-  if (profile.plan === "Signature" && !profile.concierge_whatsapp) console.warn("[notify-concierge] membre Signature sans numéro de concierge : envoi au numéro commun", req.user_id);
+  if (hasAssignedConcierge(profile.plan) && !profile.concierge_whatsapp) console.warn("[notify-concierge] membre Signature ou Club sans numéro de concierge : envoi au numéro commun", req.user_id);
   if (!token) {
     console.warn("notification WhatsApp non envoyée : secret WHATSAPP_API_TOKEN manquant");
     return { skipped: "missing_WHATSAPP_API_TOKEN" };

@@ -25,7 +25,7 @@ export const CLICKUP = {
     commentaires: "0eaa0ba0-0dd2-447a-929d-ea7cb2800333",
   },
   options: {
-    formule: { Essentiel: "51911450-8343-431d-8091-f50ac9201bbf", Signature: "be1b477e-11bf-456d-9644-d94592c5c4b7" } as Record<string, string>,
+    formule: { Essentiel: "51911450-8343-431d-8091-f50ac9201bbf", Signature: "be1b477e-11bf-456d-9644-d94592c5c4b7", Club: "5d6cff1d-6efe-4b21-99c9-a24dc329bcb8" } as Record<string, string>,
     canalApplication: "3e68dec8-1595-4708-946f-c491d7916b61",
     typePrestation: {
       Tables: "c3333fcb-8114-4e67-957c-85f690e9ca08",

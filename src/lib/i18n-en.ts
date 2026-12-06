@@ -419,6 +419,7 @@ export const EN: Record<string, string> = {
   "Mes factures — Art de Vie": "My invoices — Art de Vie",
   "Consultez votre formule et vos factures.": "View your plan and your invoices.",
   "Formule {name}": "{name} plan",
+  "Adhésion prise en charge par votre club.": "Your membership is covered by your club.",
   " / an": " / year",
   " / mois": " / month",
   "Prochain prélèvement": "Next direct debit",

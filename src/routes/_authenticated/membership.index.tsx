@@ -11,6 +11,7 @@ import { hotlineQuery, profileQuery } from "@/lib/adv-queries";
 import { isAdminQuery } from "@/lib/admin-queries";
 import { t, tPair } from "@/lib/i18n";
 import { LegalLinks } from "@/components/art-de-vie/legal-links";
+import { hasAssignedConcierge } from "@/lib/plan-rules";
 
 export const Route = createFileRoute("/_authenticated/membership/")({
   head: () => ({
@@ -49,8 +50,8 @@ function Page() {
   const conciergeFirstName = profile?.concierge_referent?.split(/\s+/)[0] ?? null;
   const whatsappDigits = profile?.concierge_whatsapp?.replace(/[^0-9]/g, "") ?? "";
   const whatsappUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(t("Bonjour {name}, j’aimerais échanger avec vous.", { name: conciergeFirstName ?? "" }))}`;
-  // Concierge attribué (Signature) : nommé seulement si son nom et son WhatsApp sont sur la fiche.
-  const showConcierge = profile?.plan === "Signature" && Boolean(conciergeFirstName) && whatsappDigits.length > 0;
+  // Concierge attribué (Signature, Club) : nommé seulement si son nom et son WhatsApp sont sur la fiche.
+  const showConcierge = hasAssignedConcierge(profile?.plan) && Boolean(conciergeFirstName) && whatsappDigits.length > 0;
   const [head, tail] = tPair("Votre", "Membership.");
 
   async function signOut() {

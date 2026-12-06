@@ -36,6 +36,8 @@ function Page() {
   const list = active === "Toutes" ? invoices : invoices.filter((i) => i.kind === active);
   const planName = billing?.plan ?? profile?.plan ?? null;
   const essentiel = planName === "Essentiel";
+  // Formule Club (6 décembre) : adhésion prise en charge par le club, ni tarif ni prélèvement à montrer au membre.
+  const club = planName === "Club";
   const { data: plan } = useQuery(planQuery(planName));
   // Prochain prélèvement réel (abonnement Mollie actif) ; à défaut, échéance de l'adhésion.
   const nextDate = billing?.nextPaymentDate ?? profile?.valid_until ?? null;
@@ -99,6 +101,9 @@ function Page() {
         <SubHeader title="Mes factures" />
         <section className="rounded-[28px] bg-primary-deep p-6 text-foreground sm:p-8 lg:mx-4 lg:p-10">
           <span className="eyebrow text-foreground/80">{profile?.plan ? t("Formule {name}", { name: profile.plan }) : t("Votre formule")}</span>
+          {club ? (
+            <p className="mt-6 font-display text-[28px] leading-tight lg:text-[48px]">{t("Adhésion prise en charge par votre club.")}</p>
+          ) : <>
           <div className="mt-6 flex items-end justify-between gap-5">
             <div>
               <strong className="font-display text-[40px] lg:text-[88px] font-normal">
@@ -151,6 +156,7 @@ function Page() {
               {t("Prélèvement automatique actif")}
             </p>
           )}
+          </>}
         </section>
         <div className="mt-5 lg:mx-4 lg:mt-16 lg:rounded-[28px] lg:bg-primary-deep lg:p-6">
           <Filters

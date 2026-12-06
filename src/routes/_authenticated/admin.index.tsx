@@ -241,7 +241,7 @@ function WatchBlock({ watch }: { watch: Watch }) {
             <button type="button" disabled={resolving === c.id} onClick={() => void markResolved(c.id)} className="shrink-0 rounded-full border border-border px-3 py-1 text-[12px] hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Traité</button>
           </li>)}
         </WatchGroup>
-        <WatchGroup title="Membres Signature sans concierge attribué" count={noWhatsapp.length}>
+        <WatchGroup title="Membres Signature ou Club sans concierge attribué" count={noWhatsapp.length}>
           {noWhatsapp.map((m) => <li key={m.id} className="border-b border-border last:border-0"><Link to="/admin/membres/$memberId" params={{ memberId: m.id }} className={watchLink}><WatchRow title={m.full_name || "Membre"} meta="Nom ou WhatsApp du concierge à renseigner" signal="À compléter" /></Link></li>)}
         </WatchGroup>
         <WatchGroup title="Proches à confirmer" count={delegates.length}>

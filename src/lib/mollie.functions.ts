@@ -166,6 +166,8 @@ export const activateAutoDebit = createServerFn({ method: "POST" })
       .eq("id", context.userId)
       .single();
     if (!profile) return { ok: false as const, reason: "profile_not_found" };
+    // Formule Club : l'adhésion est payée par le club, aucun prélèvement n'est mis en place pour le membre.
+    if (profile.plan === "Club") return { ok: false as const, reason: "club_paid" as const };
     const currentSub = profile.mollie_subscription_id as string | null;
     if (currentSub?.startsWith("en_cours:")) return { ok: false as const, reason: "payment_processing" };
     if (currentSub) {
