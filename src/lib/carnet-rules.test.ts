@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { addressValues, cityFromTimezone, experienceValues, instagramValue, isExperiencePublishable, isOfferCurrent, isPublishable, prestataireValues, sortForMember, websiteValue, type CuTask } from "./carnet-rules";
+import { addressValues, cityFromTimezone, experienceValues, instagramValue, isExperiencePublishable, isOfferCurrent, isPublishable, offerValues, prestataireValues, sortForMember, websiteValue, type CuTask } from "./carnet-rules";
 
 const options = (names: string[]) => names.map((name, i) => ({ id: `opt-${name}`, name, orderindex: i }));
 
@@ -157,4 +157,55 @@ test("prestataires : coordonnées pour l'équipe, ni tarifs ni conditions", () =
   expect(v).toMatchObject({ name: "Marins de Paris", metier: "Yacht et bateau", phone: "+33 6 00 00 00 00", status: "à qualifier" });
   expect(JSON.stringify(v)).not.toContain("1 200");
   expect(JSON.stringify(v)).not.toContain("10 %");
+});
+
+// ---- Offres du moment (liste Carnet › Offres) ----
+function offerTask(over: Partial<{ status: string; avantage: string | null; categorie: number | null; partenaire: string | null; adresse: string[]; experience: string[]; fin: string | null; validite: string | null }> = {}): CuTask {
+  return {
+    id: "o1",
+    name: " Dessert offert ",
+    status: { status: over.status ?? "publiée" },
+    custom_fields: [
+      { id: "c", name: "Catégorie", type: "drop_down", value: over.categorie === undefined ? 0 : over.categorie, type_config: { options: options(["Tables", "Nuits", "Séjours"]) } },
+      { id: "a", name: "Avantage", type: "text", value: over.avantage === undefined ? "Dessert offert" : over.avantage },
+      { id: "p", name: "Partenaire", type: "text", value: over.partenaire === undefined ? "Chef Dupont" : over.partenaire },
+      { id: "l", name: "Lieu", type: "text", value: null },
+      { id: "v", name: "Validité", type: "text", value: over.validite ?? null },
+      { id: "d", name: "Date de fin", type: "date", value: over.fin ?? null },
+      { id: "ra", name: "Adresse concernée", type: "list_relationship", value: (over.adresse ?? []).map((id) => ({ id, name: "x" })) },
+      { id: "re", name: "Expérience concernée", type: "list_relationship", value: (over.experience ?? []).map((id) => ({ id, name: "x" })) },
+    ],
+  };
+}
+const links = {
+  addresses: new Map([["cuA", { id: "app-a", name: "Kinugawa", category: "Tables", city: "Paris" }]]),
+  experiences: new Map([["cuE", { id: "app-e", name: "Dîner privé", category: "Événements", city: "Paris" }]]),
+};
+
+test("offres : seules les offres publiées avec un avantage partent", () => {
+  expect(offerValues(offerTask(), links)).not.toBeNull();
+  expect(offerValues(offerTask({ status: "en préparation" }), links)).toBeNull();
+  expect(offerValues(offerTask({ status: "terminée" }), links)).toBeNull();
+  expect(offerValues(offerTask({ avantage: " " }), links)).toBeNull();
+  expect(offerValues(offerTask({ categorie: null }), links)).toBeNull();
+});
+
+test("offres : rattachement, date de fin et validité déduite", () => {
+  const v = offerValues(offerTask({ adresse: ["cuA"], partenaire: null, fin: String(Date.UTC(2026, 11, 31, 23, 30)) }), links)!;
+  expect(v.address_id).toBe("app-a");
+  expect(v.experience_id).toBeNull();
+  expect(v.partner).toBe("Kinugawa");
+  expect(v.place).toBe("Paris");
+  expect(v.ends_on).toBe("2027-01-01");
+  expect(v.validity).toBe("Jusqu’au 1er janvier");
+  expect(v.title).toBe("Dessert offert");
+  expect(offerValues(offerTask({ adresse: ["inconnue"] }), links)!.address_id).toBeNull();
+});
+
+test("offres : rattachée à une expérience, le partenaire saisi n'est jamais copié", () => {
+  const v = offerValues(offerTask({ experience: ["cuE"], adresse: ["cuA"], categorie: null }), links);
+  expect(v?.experience_id).toBe("app-e");
+  expect(v?.address_id).toBeNull();
+  expect(v?.partner).toBe("Art de Vie");
+  expect(JSON.stringify(v)).not.toContain("Chef Dupont");
 });

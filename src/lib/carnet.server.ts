@@ -3,10 +3,11 @@
  * ClickUp reste la référence ; l'application ne garde que les adresses publiables (carnet-rules.ts)
  * et leurs photos, copiées dans l'espace privé « address-photos ».
  */
-import { CARNET, EXPERIENCES, PRESTATAIRES, addressValues, experienceValues, field, photoAttachment, prestataireValues, type CuField, type CuTask, type TeamPrestataire } from "./carnet-rules";
+import { CARNET, EXPERIENCES, OFFRES, PRESTATAIRES, addressValues, experienceValues, field, offerValues, photoAttachment, prestataireValues, type CarnetTarget, type CuField, type CuTask, type TeamPrestataire } from "./carnet-rules";
 
 const API = "https://api.clickup.com/api/v2";
 const BUCKET = "address-photos";
+const OFFER_BUCKET = "offer-images";
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
 function token(): string | null {
@@ -70,7 +71,7 @@ const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "
 type Existing = { id: string; clickup_task_id: string; photo_path: string | null; photo_source: string | null };
 
 /** Copie le carnet dans l'application. Ne supprime rien si ClickUp n'a rien renvoyé. */
-export async function syncCarnet(admin: any): Promise<{ skipped?: string; kept: number; removed: number; photoErrors?: string[]; experiences?: number | null; experienceError?: string | null }> {
+export async function syncCarnet(admin: any): Promise<{ skipped?: string; kept: number; removed: number; photoErrors?: string[]; experiences?: number | null; experienceError?: string | null; offers?: number | null; offerError?: string | null }> {
   if (!token()) return { skipped: "missing_CLICKUP_API_TOKEN", kept: 0, removed: 0 };
   const { data: run } = await admin.from("carnet_sync_runs").insert({}).select("id").single();
   try {
@@ -133,15 +134,24 @@ export async function syncCarnet(admin: any): Promise<{ skipped?: string; kept: 
     } catch (err) {
       experienceError = `expériences : ${String(err instanceof Error ? err.message : err)}`.slice(0, 200);
     }
-    const notes = [experienceError, photoErrors.length ? `photos non copiées : ${photoErrors.join(" ; ")}` : null].filter(Boolean).join(" — ");
+    // Offres (6 décembre) : après les fiches, pour retrouver l'adresse ou l'expérience concernée.
+    let offers: number | null = null;
+    let offerError: string | null = null;
+    try {
+      offers = await syncOffers(admin, photoErrors);
+    } catch (err) {
+      offerError = `offres : ${String(err instanceof Error ? err.message : err)}`.slice(0, 200);
+    }
+    const notes = [experienceError, offerError, photoErrors.length ? `photos non copiées : ${photoErrors.join(" ; ")}` : null].filter(Boolean).join(" — ");
     const photoNote = notes ? notes.slice(0, 300) : null;
     if (run) {
       const done = { finished_at: new Date().toISOString(), kept: kept.size, removed: gone.length, error: photoNote };
-      const { error } = await admin.from("carnet_sync_runs").update({ ...done, experiences }).eq("id", run.id);
-      // Colonne « experiences » posée par la migration 0044 : sans elle, on enregistre le reste.
+      let { error } = await admin.from("carnet_sync_runs").update({ ...done, experiences, offers }).eq("id", run.id);
+      // Colonnes « experiences » (0044) et « offers » (0046) : sans elles, on enregistre le reste.
+      if (error) ({ error } = await admin.from("carnet_sync_runs").update({ ...done, experiences }).eq("id", run.id));
       if (error) await admin.from("carnet_sync_runs").update(done).eq("id", run.id);
     }
-    return { kept: kept.size, removed: gone.length, photoErrors, experiences, experienceError };
+    return { kept: kept.size, removed: gone.length, photoErrors, experiences, experienceError, offers, offerError };
   } catch (err) {
     const message = String(err instanceof Error ? err.message : err).slice(0, 300);
     if (run) await admin.from("carnet_sync_runs").update({ finished_at: new Date().toISOString(), error: message }).eq("id", run.id);
@@ -158,6 +168,7 @@ async function copyPhoto(
   before: { photo_path: string | null; photo_source: string | null } | undefined,
   label: string,
   photoErrors: string[],
+  bucket: string = BUCKET,
 ): Promise<{ photo_path: string | null; photo_source: string | null }> {
   const attachment = photoAttachment(field(task, photoField));
   if (!attachment) return { photo_path: null, photo_source: null };
@@ -169,7 +180,7 @@ async function copyPhoto(
     return { photo_path: before?.photo_path ?? null, photo_source: before?.photo_source ?? null };
   }
   const path = `${prefix}${task.id}/${attachment.id}.${EXT[file.type]}`;
-  const { error } = await admin.storage.from(BUCKET).upload(path, file.bytes, { contentType: file.type, upsert: true });
+  const { error } = await admin.storage.from(bucket).upload(path, file.bytes, { contentType: file.type, upsert: true });
   if (error) {
     photoErrors.push(`${label} (stockage : ${error.message})`);
     return { photo_path: before?.photo_path ?? null, photo_source: before?.photo_source ?? null };
@@ -203,6 +214,45 @@ async function syncExperiences(admin: any, photoErrors: string[]): Promise<numbe
     await admin.from("experiences").delete().in("id", gone.map((r) => r.id));
     const paths = gone.map((r) => r.photo_path).filter((p): p is string => !!p);
     if (paths.length) await admin.storage.from(BUCKET).remove(paths);
+  }
+  return kept.size;
+}
+
+type ExistingOffer = { id: string; clickup_task_id: string; image_url: string | null; photo_source: string | null };
+
+/**
+ * Offres du moment (6 décembre) : liste Carnet › Offres → public.offers, en sens unique.
+ * Seules les offres venues de ClickUp (clickup_task_id renseigné) sont mises à jour ou retirées ; les offres
+ * créées autrefois dans l'application restent telles quelles. Une liste vide est normale : elle retire les offres copiées.
+ */
+async function syncOffers(admin: any, photoErrors: string[]): Promise<number> {
+  const tasks = await carnetTasks(OFFRES.listId);
+  const { data: rows, error: readError } = await admin.from("offers").select("id, clickup_task_id, image_url, photo_source").not("clickup_task_id", "is", null);
+  if (readError) throw new Error(/clickup_task_id|photo_source/.test(readError.message) ? "migration 0046 à passer" : readError.message);
+  const existing = new Map<string, ExistingOffer>(((rows ?? []) as ExistingOffer[]).map((r) => [r.clickup_task_id, r]));
+  const targets = async (table: "addresses" | "experiences") => {
+    const { data } = await admin.from(table).select("id, clickup_task_id, name, category, city");
+    return new Map<string, CarnetTarget>(((data ?? []) as Array<CarnetTarget & { clickup_task_id: string }>).map((r) => [r.clickup_task_id, { id: r.id, name: r.name, category: r.category, city: r.city }]));
+  };
+  const links = { addresses: await targets("addresses"), experiences: await targets("experiences") };
+  const kept = new Set<string>();
+  let order = 0;
+  for (const task of tasks) {
+    const values = offerValues(task, links);
+    if (!values) continue;
+    kept.add(task.id);
+    const before = existing.get(task.id);
+    const photo = await copyPhoto(admin, "clickup/", task, OFFRES.fields.photo, before ? { photo_path: before.image_url, photo_source: before.photo_source } : undefined, values.title, photoErrors, OFFER_BUCKET);
+    const row = { ...values, image_url: photo.photo_path, photo_source: photo.photo_source, sort_order: 1000 + order++ };
+    const { error } = await admin.from("offers").upsert(row, { onConflict: "clickup_task_id" });
+    if (error) throw new Error(error.message);
+    if (before?.image_url && before.image_url !== photo.photo_path) await admin.storage.from(OFFER_BUCKET).remove([before.image_url]);
+  }
+  const gone = [...existing.values()].filter((r) => !kept.has(r.clickup_task_id));
+  if (gone.length) {
+    await admin.from("offers").delete().in("id", gone.map((r) => r.id));
+    const paths = gone.map((r) => r.image_url).filter((p): p is string => !!p);
+    if (paths.length) await admin.storage.from(OFFER_BUCKET).remove(paths);
   }
   return kept.size;
 }

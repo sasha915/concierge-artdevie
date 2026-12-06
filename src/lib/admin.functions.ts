@@ -891,33 +891,12 @@ async function rejoinTeam(admin: any, email: string, fullName: string, role: Tea
 }
 
 // ---------- Offres (administrateurs) ----------
-/** 6 décembre : les offres utilisent les mêmes catégories que les adresses et les demandes. */
-export const OFFER_CATEGORIES = REQUEST_CATEGORIES;
-const offerBase = z.object({
-  title: z.string().trim().min(1).max(120),
-  partner: z.string().trim().min(1).max(120),
-  category: z.enum(OFFER_CATEGORIES),
-  place: z.string().trim().min(1).max(120),
-  promo: z.string().trim().min(1).max(80),
-  validity: z.string().trim().min(1).max(80),
-  image_url: z.string().trim().max(300).nullable(),
-  /** 6 décembre (migration 0044) : fiche du carnet concernée (une adresse ou une expérience, pas les deux) et date de fin. */
-  address_id: z.string().uuid().nullable().default(null),
-  experience_id: z.string().uuid().nullable().default(null),
-  ends_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
-});
-const oneLink = (o: { address_id: string | null; experience_id: string | null }) => !(o.address_id && o.experience_id);
-const ONE_LINK = { message: "Une offre se rattache à une adresse ou à une expérience, pas aux deux." };
-const offerSchema = offerBase.refine(oneLink, ONE_LINK);
-export type OfferInput = z.input<typeof offerSchema>;
-export type AdminOffer = z.infer<typeof offerSchema> & { id: string; image_key: string; published: boolean; sort_order: number; preview_url: string | null };
-const OFFER_LINK_KEYS = ["address_id", "experience_id", "ends_on"] as const;
-/** Sans la migration 0044, les colonnes de rattachement n'existent pas : on enregistre le reste. */
-function withoutOfferLinks<T extends Record<string, unknown>>(row: T): Omit<T, (typeof OFFER_LINK_KEYS)[number]> {
-  const copy: Record<string, unknown> = { ...row };
-  for (const k of OFFER_LINK_KEYS) delete copy[k];
-  return copy as Omit<T, (typeof OFFER_LINK_KEYS)[number]>;
-}
+/** Offre vue par les administrateurs. clickup_task_id (migration 0046) : offre tenue dans ClickUp (Carnet › Offres). */
+export type AdminOffer = {
+  id: string; title: string; partner: string; category: string; place: string; promo: string; validity: string;
+  image_key: string; image_url: string | null; published: boolean; sort_order: number; preview_url: string | null;
+  address_id: string | null; experience_id: string | null; ends_on: string | null; clickup_task_id: string | null;
+};
 
 export const listOffersAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -925,73 +904,34 @@ export const listOffersAdmin = createServerFn({ method: "GET" })
     const admin = await assertAdmin(context as Ctx);
     const cols = "id, title, partner, category, place, promo, validity, image_key, image_url, published, sort_order";
     const read = (extra: string) => carnetClient(admin).from("offers").select(cols + extra).order("sort_order", { ascending: true });
-    let { data, error } = await read(", address_id, experience_id, ends_on");
+    let { data, error } = await read(", address_id, experience_id, ends_on, clickup_task_id");
+    if (error) ({ data, error } = await read(", address_id, experience_id, ends_on"));
     if (error) ({ data, error } = await read(""));
     if (error) throw new Error("Lecture des offres impossible.");
-    const rows = ((data ?? []) as Array<Record<string, any>>).map((o) => ({ address_id: null, experience_id: null, ends_on: null, ...o })) as Array<AdminOffer & { image_url: string | null }>;
+    const rows = ((data ?? []) as Array<Record<string, any>>).map((o) => ({ address_id: null, experience_id: null, ends_on: null, clickup_task_id: null, ...o })) as Array<AdminOffer & { image_url: string | null }>;
     const paths = rows.map((o) => o.image_url).filter((p): p is string => !!p);
     const signed: Record<string, string> = {};
     if (paths.length) {
       const { data: s } = await admin.storage.from("offer-images").createSignedUrls(paths, 3600);
       for (const x of s ?? []) if (x.path && x.signedUrl) signed[x.path] = x.signedUrl;
     }
-    return rows.map((o) => ({ ...o, category: o.category as OfferInput["category"], preview_url: o.image_url ? signed[o.image_url] ?? null : null }));
+    return rows.map((o) => ({ ...o, preview_url: o.image_url ? signed[o.image_url] ?? null : null }));
   });
 
-export const createOffer = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: OfferInput) => offerSchema.parse(input))
-  .handler(async ({ data, context }) => {
-    const admin = await assertAdmin(context as Ctx);
-    const { data: last } = await admin.from("offers").select("sort_order").order("sort_order", { ascending: false }).limit(1).maybeSingle();
-    const insert = { ...data, sort_order: (last?.sort_order ?? 0) + 1, published: true };
-    let { data: row, error } = await carnetClient(admin).from("offers").insert(insert).select("id").single();
-    if (error && !data.address_id && !data.experience_id && !data.ends_on) ({ data: row, error } = await admin.from("offers").insert(withoutOfferLinks(insert)).select("id").single());
-    if (error || !row) return { ok: false as const, reason: data.address_id || data.experience_id || data.ends_on ? "La création a échoué : le rattachement et la date de fin demandent la migration 0044." : "La création de l’offre a échoué." };
-    return { ok: true as const, id: row.id as string };
-  });
-
-export const updateOffer = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: OfferInput & { id: string }) => offerBase.extend({ id: z.string().uuid() }).refine(oneLink, ONE_LINK).parse(input))
-  .handler(async ({ data, context }) => {
-    const admin = await assertAdmin(context as Ctx);
-    const { id, ...fields } = data;
-    let { error } = await carnetClient(admin).from("offers").update(fields).eq("id", id);
-    if (error && !fields.address_id && !fields.experience_id && !fields.ends_on) ({ error } = await admin.from("offers").update(withoutOfferLinks(fields)).eq("id", id));
-    if (error) return { ok: false as const, reason: fields.address_id || fields.experience_id || fields.ends_on ? "La modification a échoué : le rattachement et la date de fin demandent la migration 0044." : "La modification de l’offre a échoué." };
-    return { ok: true as const };
-  });
-
+/**
+ * 6 décembre : les offres se tiennent dans ClickUp (Carnet › Offres) ; l'application ne crée ni ne modifie plus d'offre.
+ * Seules les anciennes offres créées dans l'application peuvent encore être retirées ou republiées ici.
+ */
 export const setOfferPublished = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { id: string; published: boolean }) => z.object({ id: z.string().uuid(), published: z.boolean() }).parse(input))
   .handler(async ({ data, context }) => {
     const admin = await assertAdmin(context as Ctx);
+    const { data: row } = await carnetClient(admin).from("offers").select("clickup_task_id").eq("id", data.id).maybeSingle();
+    if (row?.clickup_task_id) return { ok: false as const, reason: "Cette offre se gère dans ClickUp (Carnet › Offres)." };
     const { error } = await admin.from("offers").update({ published: data.published }).eq("id", data.id);
     if (error) return { ok: false as const, reason: "L’opération a échoué." };
     return { ok: true as const };
-  });
-
-const IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
-export const uploadOfferImage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: FormData) => {
-    if (!(input instanceof FormData)) throw new Error("Format invalide.");
-    const file = input.get("file");
-    if (!(file instanceof File)) throw new Error("Aucun fichier.");
-    return { file };
-  })
-  .handler(async ({ data, context }) => {
-    const admin = await assertAdmin(context as Ctx);
-    const ext = IMAGE_TYPES[data.file.type];
-    if (!ext) return { ok: false as const, reason: "Formats acceptés : JPEG, PNG ou WebP." };
-    if (data.file.size > 5 * 1024 * 1024) return { ok: false as const, reason: "La photo dépasse 5 Mo." };
-    const path = `${crypto.randomUUID()}.${ext}`;
-    const { error } = await admin.storage.from("offer-images").upload(path, await data.file.arrayBuffer(), { contentType: data.file.type, upsert: false });
-    if (error) return { ok: false as const, reason: "L’envoi de la photo a échoué." };
-    const { data: s } = await admin.storage.from("offer-images").createSignedUrl(path, 3600);
-    return { ok: true as const, path, previewUrl: s?.signedUrl ?? null };
   });
 
 // ---- Liaison ClickUp (30 octobre) ----
@@ -1999,7 +1939,7 @@ export const syncCarnetNow = createServerFn({ method: "POST" })
     try {
       const res = await syncCarnet(admin);
       if (res.skipped) return { ok: false as const, reason: "Le jeton ClickUp n’est pas encore enregistré dans Lovable." };
-      return { ok: true as const, kept: res.kept, removed: res.removed, photoErrors: res.photoErrors ?? [], experiences: res.experiences ?? null, experienceError: res.experienceError ?? null };
+      return { ok: true as const, kept: res.kept, removed: res.removed, photoErrors: res.photoErrors ?? [], experiences: res.experiences ?? null, experienceError: res.experienceError ?? null, offers: res.offers ?? null, offerError: res.offerError ?? null };
     } catch (err) {
       return { ok: false as const, reason: `La copie a échoué : ${String(err instanceof Error ? err.message : err).slice(0, 120)}` };
     }

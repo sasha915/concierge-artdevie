@@ -37,12 +37,14 @@ export function CarnetStatus() {
     setBusy(true); setMessage(null);
     try {
       const r = await sync();
-      setMessage(r.ok ? `${r.kept} adresse(s) visibles des membres${r.removed ? `, ${r.removed} retirée(s)` : ""}${r.experiences !== null ? `, ${r.experiences} expérience(s)` : ""}.${r.experienceError ? ` ${r.experienceError}.` : ""}${r.photoErrors.length ? ` Photos non copiées : ${r.photoErrors.join(" ; ")}` : ""}` : r.reason);
+      setMessage(r.ok ? `${r.kept} adresse(s) visibles des membres${r.removed ? `, ${r.removed} retirée(s)` : ""}${r.experiences !== null ? `, ${r.experiences} expérience(s)` : ""}${r.offers !== null ? `, ${r.offers} offre(s)` : ""}.${r.experienceError ? ` ${r.experienceError}.` : ""}${r.offerError ? ` ${r.offerError}.` : ""}${r.photoErrors.length ? ` Photos non copiées : ${r.photoErrors.join(" ; ")}` : ""}` : r.reason);
       await qc.invalidateQueries({ queryKey: ["admin", "carnet"] });
       await qc.invalidateQueries({ queryKey: ["admin", "addresses"] });
       await qc.invalidateQueries({ queryKey: ["addresses"] });
       await qc.invalidateQueries({ queryKey: ["admin", "experiences"] });
       await qc.invalidateQueries({ queryKey: ["experiences"] });
+      await qc.invalidateQueries({ queryKey: ["admin", "offers"] });
+      await qc.invalidateQueries({ queryKey: ["offers"] });
     } catch { setMessage("La copie a échoué."); }
     finally { setBusy(false); }
   }
@@ -53,7 +55,7 @@ export function CarnetStatus() {
         {isError ? <>État du carnet indisponible. <button type="button" onClick={() => void refetch()} className="underline">Réessayer</button></> : data ? `${data.count} adresse(s)${data.experiences !== null ? ` et ${data.experiences} expérience(s)` : ""} visibles des membres` : "…"}
       </p>
       <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
-        Tenu dans ClickUp (Conciergerie › Carnet) : les adresses « recommandé » et les expériences « prête », « proposée » ou « vendue » cochées « Visible membres » apparaissent, copiées chaque heure. La liste Prestataires reste interne.
+        Tenu dans ClickUp (Conciergerie › Carnet) : les adresses « recommandé » et les expériences « prête », « proposée » ou « vendue » cochées « Visible membres » et les offres « publiée » apparaissent, copiées chaque heure. La liste Prestataires reste interne.
         {last ? ` Dernière copie : ${new Date(last.started_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}${last.error ? ` (échec : ${last.error})` : ""}.` : ""}
       </p>
       {message && <p role="status" className="mt-2 text-[12px] text-primary">{message}</p>}

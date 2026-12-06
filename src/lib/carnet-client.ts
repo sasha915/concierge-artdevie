@@ -36,7 +36,7 @@ type ContractTable<Row> = {
 };
 type Requests = Database["public"]["Tables"]["requests"];
 type Offers = Database["public"]["Tables"]["offers"];
-type OfferLinks = { address_id: string | null; experience_id: string | null; ends_on: string | null };
+type OfferLinks = { address_id: string | null; experience_id: string | null; ends_on: string | null; clickup_task_id: string | null; photo_source: string | null };
 type CarnetDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Tables"> & {
     Tables: Omit<Database["public"]["Tables"], "requests" | "offers"> & {

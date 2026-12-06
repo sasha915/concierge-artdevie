@@ -269,6 +269,98 @@ export function isOfferCurrent(offer: { ends_on?: string | null }, todayParis: s
   return !offer.ends_on || offer.ends_on >= todayParis;
 }
 
+/**
+ * Offres du moment (6 décembre, décision de Sasha) : liste Carnet › Offres, copiée dans public.offers comme les adresses.
+ * Une offre part si elle est « publiée », porte un « Avantage » et une catégorie connue (la sienne, sinon celle de la fiche liée).
+ * L'application ne fait plus que les montrer ; on les crée, modifie et termine dans ClickUp.
+ */
+export const OFFRES = {
+  listId: "1200750000009781",
+  status: "publiée",
+  fields: {
+    categorie: "Catégorie",
+    avantage: "Avantage",
+    partenaire: "Partenaire",
+    lieu: "Lieu",
+    validite: "Validité",
+    dateFin: "Date de fin",
+    adresse: "Adresse concernée",
+    experience: "Expérience concernée",
+    photo: "Photo",
+  },
+} as const;
+
+/** Fiche du carnet déjà copiée dans l'application, retrouvée par son identifiant ClickUp. */
+export type CarnetTarget = { id: string; name: string; category: string; city: string | null };
+
+export type OfferValues = {
+  clickup_task_id: string;
+  title: string;
+  promo: string;
+  partner: string;
+  place: string;
+  validity: string;
+  category: RequestCategory;
+  address_id: string | null;
+  experience_id: string | null;
+  ends_on: string | null;
+  published: true;
+};
+
+/** Relation ClickUp : identifiants des tâches liées. */
+export function relationshipIds(f: CuField | undefined): string[] {
+  if (!f || !Array.isArray(f.value)) return [];
+  return (f.value as unknown[])
+    .map((v) => (typeof v === "string" ? v : typeof v === "object" && v ? String((v as { id?: unknown }).id ?? "") : ""))
+    .filter(Boolean);
+}
+
+/** Champ date ClickUp (millisecondes) → date de Paris AAAA-MM-JJ. */
+export function parisDateValue(f: CuField | undefined): string | null {
+  const ms = Number(f?.value);
+  if (!f || f.value === null || f.value === "" || !Number.isFinite(ms) || ms <= 0) return null;
+  return new Date(ms).toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
+}
+
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+/** « Jusqu'au 31 décembre » à partir d'une date AAAA-MM-JJ. */
+export function untilLabel(date: string): string {
+  const [, m, d] = date.split("-").map(Number);
+  return `Jusqu’au ${d === 1 ? "1er" : d} ${MOIS[(m ?? 1) - 1]}`;
+}
+
+/**
+ * Valeurs d'une offre copiées dans l'application. Rattachée à une expérience, l'offre ne garde jamais le partenaire
+ * saisi dans ClickUp (il peut nommer le prestataire) : « Art de Vie » est enregistré à sa place.
+ */
+export function offerValues(task: CuTask, links: { addresses: Map<string, CarnetTarget>; experiences: Map<string, CarnetTarget> }): OfferValues | null {
+  if (norm(task.status?.status ?? "") !== norm(OFFRES.status)) return null;
+  const promo = textValue(field(task, OFFRES.fields.avantage));
+  if (!promo) return null;
+  const experience = relationshipIds(field(task, OFFRES.fields.experience)).map((id) => links.experiences.get(id)).find(Boolean) ?? null;
+  // Une seule fiche par offre : l'expérience l'emporte (elle protège le nom du prestataire).
+  const address = experience ? null : relationshipIds(field(task, OFFRES.fields.adresse)).map((id) => links.addresses.get(id)).find(Boolean) ?? null;
+  const target = experience ?? address;
+  const own = dropdownValue(field(task, OFFRES.fields.categorie));
+  const category = isRequestCategory(own) ? own : target && isRequestCategory(target.category) ? target.category : null;
+  if (!category) return null;
+  const ends_on = parisDateValue(field(task, OFFRES.fields.dateFin));
+  const partner = experience ? "Art de Vie" : textValue(field(task, OFFRES.fields.partenaire)) ?? address?.name ?? "Art de Vie";
+  return {
+    clickup_task_id: task.id,
+    title: task.name.trim(),
+    promo: promo.slice(0, 80),
+    partner: partner.slice(0, 120),
+    place: (textValue(field(task, OFFRES.fields.lieu)) ?? target?.city ?? "").slice(0, 120),
+    validity: (textValue(field(task, OFFRES.fields.validite)) ?? (ends_on ? untilLabel(ends_on) : "Offre du moment")).slice(0, 80),
+    category,
+    address_id: address?.id ?? null,
+    experience_id: experience?.id ?? null,
+    ends_on,
+    published: true,
+  };
+}
+
 /** Tri pour le membre : sa ville d'abord, puis par nom. */
 export function sortForMember<T extends { city: string | null; name: string }>(rows: T[], memberCity: string | null): T[] {
   const city = memberCity ? norm(memberCity) : null;

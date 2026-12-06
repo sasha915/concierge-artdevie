@@ -227,6 +227,7 @@ export const teamPrestatairesQuery = queryOptions({
 
 /** Liste Prestataires du dossier Carnet (interne, jamais copiée dans l'application). */
 export const CLICKUP_PRESTATAIRES_URL = "https://app.clickup.com/90151723327/v/li/1200750000009779";
+export const CLICKUP_OFFRES_URL = "https://app.clickup.com/90151723327/v/li/1200750000009781";
 
 /** Lien vers une fiche du carnet dans ClickUp. */
 export function clickupTaskUrl(taskId: string): string {
