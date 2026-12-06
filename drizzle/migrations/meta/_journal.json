@@ -316,6 +316,13 @@
       "when": 1796522000000,
       "tag": "0044_carnet_experiences",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796569097628,
+      "tag": "0045_carnet_experiences",
+      "breakpoints": true
     }
   ]
 }

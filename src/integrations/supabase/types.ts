@@ -106,6 +106,7 @@ export type Database = {
       carnet_sync_runs: {
         Row: {
           error: string | null
+          experiences: number | null
           finished_at: string | null
           id: number
           kept: number | null
@@ -115,6 +116,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           error?: string | null
+          experiences?: number | null
           finished_at?: string | null
           id?: never
           kept?: number | null
@@ -123,6 +125,7 @@ export type Database = {
         }
         Update: {
           error?: string | null
+          experiences?: number | null
           finished_at?: string | null
           id?: never
           kept?: number | null
@@ -159,6 +162,70 @@ export type Database = {
           next_attempt_at?: string
           ref_id?: string
           version?: number
+        }
+        Relationships: []
+      }
+      experiences: {
+        Row: {
+          address: string | null
+          capacity: string | null
+          category: string
+          city: string | null
+          clickup_task_id: string
+          created_at: string
+          duration: string | null
+          id: string
+          latitude: number | null
+          longitude: number | null
+          name: string
+          occasions: string[]
+          photo_path: string | null
+          photo_source: string | null
+          presentation_en: string | null
+          presentation_fr: string | null
+          season: string | null
+          synced_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          capacity?: string | null
+          category: string
+          city?: string | null
+          clickup_task_id: string
+          created_at?: string
+          duration?: string | null
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          occasions?: string[]
+          photo_path?: string | null
+          photo_source?: string | null
+          presentation_en?: string | null
+          presentation_fr?: string | null
+          season?: string | null
+          synced_at?: string
+        }
+        Update: {
+          address?: string | null
+          capacity?: string | null
+          category?: string
+          city?: string | null
+          clickup_task_id?: string
+          created_at?: string
+          duration?: string | null
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          occasions?: string[]
+          photo_path?: string | null
+          photo_source?: string | null
+          presentation_en?: string | null
+          presentation_fr?: string | null
+          season?: string | null
+          synced_at?: string
         }
         Relationships: []
       }
@@ -495,8 +562,11 @@ export type Database = {
       }
       offers: {
         Row: {
+          address_id: string | null
           category: string
           created_at: string
+          ends_on: string | null
+          experience_id: string | null
           featured: boolean
           id: string
           image_key: string
@@ -511,8 +581,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          address_id?: string | null
           category: string
           created_at?: string
+          ends_on?: string | null
+          experience_id?: string | null
           featured?: boolean
           id?: string
           image_key?: string
@@ -526,8 +599,11 @@ export type Database = {
           validity: string
         }
         Update: {
+          address_id?: string | null
           category?: string
           created_at?: string
+          ends_on?: string | null
+          experience_id?: string | null
           featured?: boolean
           id?: string
           image_key?: string
@@ -540,7 +616,22 @@ export type Database = {
           title?: string
           validity?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "offers_address_id_fkey"
+            columns: ["address_id"]
+            isOneToOne: false
+            referencedRelation: "addresses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_experience_id_fkey"
+            columns: ["experience_id"]
+            isOneToOne: false
+            referencedRelation: "experiences"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payment_failures: {
         Row: {
