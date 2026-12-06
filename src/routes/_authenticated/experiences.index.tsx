@@ -96,7 +96,7 @@ function Page() {
       )}
       {!isLoading && list.length === 0 && (
         <div className="mt-6">
-          <EmptyState>{t("Aucune expérience dans cette sélection pour le moment.")}</EmptyState>
+          <EmptyState>{experiences.length === 0 ? t("Nos premières expériences arrivent bientôt.") : t("Aucune expérience dans cette sélection pour le moment.")}</EmptyState>
         </div>
       )}
     </AppShell>

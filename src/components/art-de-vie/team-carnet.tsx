@@ -136,7 +136,7 @@ export function TeamExperiences() {
   if (isLoading) return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><Skeleton className="h-80 rounded-[24px] bg-primary/10" /><Skeleton className="h-80 rounded-[24px] bg-primary/10" /></div>;
   return <div className="grid gap-5">
     <p className="text-[12px] leading-5 text-muted-foreground">
-      {experiences.length} expérience{experiences.length > 1 ? "s" : ""} visible{experiences.length > 1 ? "s" : ""} des membres. L’onglet « Expériences » de l’application s’ouvre à partir de 8.
+      {experiences.length} expérience{experiences.length > 1 ? "s" : ""} visible{experiences.length > 1 ? "s" : ""} des membres. L’onglet « Expériences » est visible des membres, même vide.
       {" "}Le prestataire de chaque expérience se lit dans le champ « Réalisée par » de sa fiche ClickUp.
     </p>
     {experiences.length === 0

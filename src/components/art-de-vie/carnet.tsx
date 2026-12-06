@@ -5,18 +5,15 @@ import { ChipCount, chipClass, segmentClass, segmentGroupClass } from "./chip";
 import { ChevronDown, MapPin } from "lucide-react";
 import { addressPhoto, experiencePhoto, offerImage, type Address, type Experience, type Offer } from "@/data/art-de-vie";
 import { Photo } from "./cards";
-import { experiencesQuery, offersQuery } from "@/lib/adv-queries";
-import { EXPERIENCES_MIN } from "@/lib/carnet-rules";
+import { offersQuery } from "@/lib/adv-queries";
 import { currentCategory } from "@/lib/request-categories";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/** Nos adresses / Expériences (6 décembre) : deux onglets sous l'entrée « Adresses » du menu.
- *  L'onglet « Expériences » n'apparaît qu'à partir de EXPERIENCES_MIN expériences prêtes ; en dessous, aucun onglet.
+/** Nos adresses / Expériences (6 décembre) : deux onglets sous l'entrée « Carnet » du menu, toujours visibles,
+ *  même quand une liste est vide (décision de Sasha).
  *  Les offres ne sont plus un onglet : elles passent dans « En ce moment » (OffersNow) et sur les fiches. */
 export function CatalogTabs({ active, className }: { active: "adresses" | "experiences" | null; className?: string }) {
-  const { data: experiences = [] } = useQuery(experiencesQuery);
-  if (experiences.length < EXPERIENCES_MIN && active !== "experiences") return null;
   return (
     <nav aria-label={t("Adresses et expériences")} className={cn(segmentGroupClass, "flex w-full md:inline-flex md:w-auto", className)}>
       <Link to="/adresses" aria-current={active === "adresses" ? "page" : undefined} className={segmentClass(active === "adresses", "flex-1 md:flex-none md:px-6")}>
@@ -50,16 +47,16 @@ function OfferLink({ offer, className, children }: { offer: Offer; className?: s
  * « En ce moment » (6 décembre) : les offres en cours, en tête de « Nos adresses » et d'« Expériences ».
  * Sur les adresses : offres rattachées à une adresse ou à aucune fiche ; sur les expériences : offres rattachées à une expérience ;
  * à l'accueil (« toutes ») : toutes les offres en cours.
- * Rien ne s'affiche quand il n'y a pas d'offre.
+ * Toujours affichée : sans offre en cours, une ligne l'indique (décision de Sasha, 6 décembre).
  */
 export function OffersNow({ scope, className }: { scope: "adresses" | "experiences" | "toutes"; className?: string }) {
   const { data: offers = [] } = useQuery(offersQuery);
   const list = scope === "toutes" ? offers : offers.filter((o) => (scope === "experiences" ? !!o.experience_id : !o.experience_id));
-  if (!list.length) return null;
   return (
     <section aria-labelledby={`now-${scope}`} className={cn("mt-4 md:mt-6", className)}>
       <h2 id={`now-${scope}`} className="eyebrow text-muted-foreground">{t("En ce moment")}</h2>
-      <ul className="no-scrollbar -mx-1 mt-3 flex gap-3 overflow-x-auto px-1 pb-1 md:grid md:grid-cols-2 md:overflow-visible lg:grid-cols-3">
+      {list.length === 0 && <p className="mt-3 rounded-[20px] border border-foreground/16 px-5 py-4 text-[14px] text-muted-foreground">{t("Pas d’offre en cours pour le moment.")}</p>}
+      {list.length > 0 && <ul className="no-scrollbar -mx-1 mt-3 flex gap-3 overflow-x-auto px-1 pb-1 md:grid md:grid-cols-2 md:overflow-visible lg:grid-cols-3">
         {list.map((o) => {
           const partner = offerPartner(o);
           return (
@@ -75,7 +72,7 @@ export function OffersNow({ scope, className }: { scope: "adresses" | "experienc
             </li>
           );
         })}
-      </ul>
+      </ul>}
     </section>
   );
 }

@@ -691,4 +691,6 @@ export const EN: Record<string, string> = {
   "Des moments que nous composons pour nos membres, de la réservation au dernier détail.": "Moments we design for our members, from the booking to the final detail.",
   "Toutes nos expériences": "All our experiences",
   "Nos|expériences.": "Our|experiences.",
+  "Pas d’offre en cours pour le moment.": "No current offers for now.",
+  "Nos premières expériences arrivent bientôt.": "Our first experiences are coming soon.",
 };

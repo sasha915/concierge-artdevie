@@ -19,7 +19,7 @@ import {
   type Profile,
   type RequestItem, requestPhoto } from "@/data/art-de-vie";
 import { addressesQuery, experiencesQuery, hotlineQuery, profileQuery, requestsQuery } from "@/lib/adv-queries";
-import { EXPERIENCES_MIN, cityFromTimezone, sortForMember } from "@/lib/carnet-rules";
+import { cityFromTimezone, sortForMember } from "@/lib/carnet-rules";
 import { ExperienceCard, OffersNow } from "@/components/art-de-vie/carnet";
 import { WELCOME_LATER_KEY } from "@/components/art-de-vie/welcome";
 import vendome from "@/assets/v3/place-vendome.jpg.asset.json";
@@ -179,12 +179,12 @@ function MemberHome() {
   const { data: requests = [], isPending: requestsPending } = useQuery(requestsQuery);
   const { data: allAddresses = [], isPending: addressesPending } = useQuery(addressesQuery);
   const experiencesTitle = tPair("Nos", "expériences.");
-  const { data: allExperiences = [] } = useQuery(experiencesQuery);
+  const { data: allExperiences = [], isPending: experiencesPending } = useQuery(experiencesQuery);
   const { data: profile } = useQuery(profileQuery);
   // Adresses de la ville du membre en tête.
   const addresses = sortForMember(allAddresses, cityFromTimezone(profile?.timezone));
-  // Expériences (6 décembre) : montrées à l'accueil seulement quand l'onglet est ouvert (EXPERIENCES_MIN prêtes).
-  const experiences = allExperiences.length >= EXPERIENCES_MIN ? sortForMember(allExperiences, cityFromTimezone(profile?.timezone)) : [];
+  // Expériences (6 décembre) : toujours présentes à l'accueil, même sans fiche (décision de Sasha).
+  const experiences = sortForMember(allExperiences, cityFromTimezone(profile?.timezone));
   const [greeting, setGreeting] = useState("Bonjour");
   const [today, setToday] = useState("");
   // Salutation et date du jour dans la ville du membre.
@@ -313,14 +313,13 @@ function MemberHome() {
           )}
         </section>
 
-        {/* 6 décembre : les offres en cours, adresses et expériences confondues ; rien quand il n'y en a pas. */}
-        <div className="min-w-0 empty:hidden lg:col-span-12">
+        {/* 6 décembre : les offres en cours, adresses et expériences confondues ; une ligne l'indique quand il n'y en a pas. */}
+        <div className="min-w-0 lg:col-span-12">
           <OffersNow scope="toutes" className="mt-3 px-2 md:mt-2 md:px-0" />
         </div>
 
-        {/* Mobile : nos expériences en carrousel, quand l'onglet est ouvert */}
-        {experiences.length > 0 && (
-          <section className="mt-6 min-w-0 md:order-last md:mt-4 lg:hidden">
+        {/* Mobile : nos expériences en carrousel */}
+        <section className="mt-6 min-w-0 md:order-last md:mt-4 lg:hidden">
             <div className="flex items-end justify-between gap-3 px-2 pb-4">
               <Title as="h2" italic={experiencesTitle[1]} className="text-[34px] leading-[1.04] text-primary md:text-[44px]">
                 {experiencesTitle[0]}{" "}
@@ -330,10 +329,12 @@ function MemberHome() {
               </Link>
             </div>
             <div className="no-scrollbar -mx-3 flex gap-3 overflow-x-auto px-3 pb-1 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:[&>*:nth-child(n+4)]:hidden">
-              {experiences.slice(0, 6).map((e) => <HomeExperience key={e.id} experience={e} />)}
+              {experiencesPending
+                ? [0, 1].map((i) => <Skeleton key={i} className="h-[300px] w-[236px] shrink-0 rounded-[24px] bg-panel" />)
+                : experiences.slice(0, 6).map((e) => <HomeExperience key={e.id} experience={e} />)}
             </div>
-          </section>
-        )}
+            {!experiencesPending && experiences.length === 0 && <EmptyState>{t("Nos premières expériences arrivent bientôt.")}</EmptyState>}
+        </section>
 
         {/* Mobile : nos adresses en carrousel (5 décembre : les adresses passent avant les offres) */}
         <section className="mt-6 min-w-0 md:order-last md:mt-4 lg:hidden">
@@ -382,18 +383,16 @@ function MemberHome() {
               : <EmptyState>{t("Aucune adresse pour le moment.")}</EmptyState>}
           </div>
         </section>
-        {experiences.length > 0 && (
-          <section className="hidden lg:col-span-12 lg:block lg:rounded-[28px] lg:bg-panel lg:p-7">
+        <section className="hidden lg:col-span-12 lg:block lg:rounded-[28px] lg:bg-panel lg:p-7">
             <p className="eyebrow text-muted-foreground">{t("Carnet")}</p>
             <div className="mt-4 flex items-end justify-between gap-4">
               <Title as="h2" italic={experiencesTitle[1]} className="whitespace-nowrap text-[clamp(34px,3.2vw,52px)]">{experiencesTitle[0]}{" "}</Title>
               <Link to="/experiences" className="shrink-0 text-[14px] underline underline-offset-4">{t("Toutes nos expériences")}</Link>
             </div>
-            <div className="mt-5 grid grid-cols-3 gap-4">
-              {experiences.slice(0, 3).map((e) => <ExperienceCard key={e.id} experience={e} />)}
-            </div>
-          </section>
-        )}
+            {experiences.length > 0
+              ? <div className="mt-5 grid grid-cols-3 gap-4">{experiences.slice(0, 3).map((e) => <ExperienceCard key={e.id} experience={e} />)}</div>
+              : <div className="mt-4">{experiencesPending ? <Skeleton className="h-60 bg-foreground/10" /> : <EmptyState>{t("Nos premières expériences arrivent bientôt.")}</EmptyState>}</div>}
+        </section>
       </div>
     </AppShell>
   );
