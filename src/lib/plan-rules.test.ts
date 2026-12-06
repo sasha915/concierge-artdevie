@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { CLUB_CONCIERGE_WHATSAPP, hasAssignedConcierge, isClubPaid, MEMBER_PLANS, withPlan } from "./plan-rules";
 import { commissionRate } from "./billing-rules";
 import { CLICKUP } from "./clickup-rules";
+import { REQUEST_CATEGORIES } from "./request-categories";
 
 test("formule Club : concierge attribué, adhésion prise en charge, aucune commission", () => {
   expect(MEMBER_PLANS).toContain("Club");
@@ -25,4 +26,10 @@ test("formule Club : la ligne des joueurs est proposée, sans écraser un numér
   expect(withPlan({ ...form, conciergeWhatsapp: "+33 6 00 00 00 00" }, "Club").conciergeWhatsapp).toBe("+33 6 00 00 00 00");
   expect(withPlan(form, "Signature").conciergeWhatsapp).toBe("");
   expect(CLUB_CONCIERGE_WHATSAPP.replace(/[^0-9]/g, "").length).toBeGreaterThanOrEqual(8);
+});
+
+test("chaque catégorie de demande a son propre type de prestation dans ClickUp", () => {
+  const ids = REQUEST_CATEGORIES.map((c) => CLICKUP.options.typePrestation[c]);
+  expect(ids.every(Boolean)).toBe(true);
+  expect(new Set(ids).size).toBe(REQUEST_CATEGORIES.length);
 });

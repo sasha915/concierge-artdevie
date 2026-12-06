@@ -27,19 +27,24 @@ export const CLICKUP = {
   options: {
     formule: { Essentiel: "51911450-8343-431d-8091-f50ac9201bbf", Signature: "be1b477e-11bf-456d-9644-d94592c5c4b7", Club: "5d6cff1d-6efe-4b21-99c9-a24dc329bcb8" } as Record<string, string>,
     canalApplication: "3e68dec8-1595-4708-946f-c491d7916b61",
+    /**
+     * 6 décembre : le champ « Type de prestation » de Demandes Clients porte désormais les huit catégories de l'application
+     * (options renommées sans perte : Accès, tables & événements → Tables ; Voyage & hébergement → Séjours ;
+     * Mobilité & transferts → Transferts ; Santé, sécurité & confidentialité → Bien-être ; Style, cadeaux & attentions → Shopping ;
+     * Nuits et Événements ajoutées). Les anciens noms de catégorie restent lus.
+     */
     typePrestation: {
       Tables: "c3333fcb-8114-4e67-957c-85f690e9ca08",
-      Culture: "c3333fcb-8114-4e67-957c-85f690e9ca08",
+      Nuits: "89c85c22-1145-46e5-bc08-d943f9e0ab03",
       "Séjours": "afe6533a-c14e-42e8-8c52-175d5c7fc6c0",
       Transferts: "d5542b06-732f-4c42-bad5-0d6a08867f93",
-      Soins: "a73c18c7-9c67-41c8-88a9-2ae513a2b43b",
-      "Bien-être": "a73c18c7-9c67-41c8-88a9-2ae513a2b43b",
+      "Bien-être": "fe56d971-31ec-45f2-9fe5-badfa5b15ede",
+      "Événements": "33d5a764-b266-4d79-9d50-eed9771265f3",
+      Shopping: "c47ca053-0cc7-48d4-a8b7-44ed90c7009d",
       "Sur mesure": "a73c18c7-9c67-41c8-88a9-2ae513a2b43b",
-      // 5 décembre : nouvelles catégories, rangées avec les types existants les plus proches.
-      Nuits: "c3333fcb-8114-4e67-957c-85f690e9ca08",
-      Billetterie: "c3333fcb-8114-4e67-957c-85f690e9ca08",
-      "Événements": "c3333fcb-8114-4e67-957c-85f690e9ca08",
-      Shopping: "a73c18c7-9c67-41c8-88a9-2ae513a2b43b",
+      Soins: "fe56d971-31ec-45f2-9fe5-badfa5b15ede",
+      Billetterie: "33d5a764-b266-4d79-9d50-eed9771265f3",
+      Culture: "33d5a764-b266-4d79-9d50-eed9771265f3",
     } as Record<string, string>,
     paiement: { nonPaye: "5b39ba88-3287-4e91-8bed-65b5166eb524", paye: "2cdd5e78-9b83-4160-aa35-c5b59c74931c" },
   },
