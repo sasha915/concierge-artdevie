@@ -66,3 +66,10 @@ test("tri : la ville du membre d'abord", () => {
   expect(cityFromTimezone("Europe/London")).toBe("Londres");
   expect(cityFromTimezone("Pacific/Fiji")).toBeNull();
 });
+
+test("site : le champ « Site web » prime, l'ancien nom reste lu en repli", () => {
+  const t = task();
+  t.custom_fields = t.custom_fields!.map((f) => (f.id === "l" ? { ...f, name: "Site web", value: "https://www.chezgala.com" } : f));
+  expect(addressValues(t)!.website).toBe("https://www.chezgala.com/");
+  expect(addressValues(task())!.website).toBe("https://kinu-gawa.com/");
+});

@@ -14,7 +14,9 @@ export const CARNET = {
     gamme: "Gamme",
     occasions: "Occasions",
     emplacement: "Emplacement",
-    lien: "Lien (site / Instagram)",
+    lien: "Site web",
+    /** Ancien nom du champ « Site web » (renommé le 6 décembre), lu en repli. */
+    lienAncien: "Lien (site / Instagram)",
     visible: "Visible membres",
     presentationFr: "Présentation membres FR",
     presentationEn: "Présentation membres EN",
@@ -138,7 +140,7 @@ export function addressValues(task: CuTask): AddressValues | null {
     specialties: labelValues(field(task, CARNET.fields.specialite)),
     occasions: labelValues(field(task, CARNET.fields.occasions)),
     price_range: dropdownValue(field(task, CARNET.fields.gamme)),
-    website: websiteValue(field(task, CARNET.fields.lien)),
+    website: websiteValue(field(task, CARNET.fields.lien) ?? field(task, CARNET.fields.lienAncien)),
     presentation_fr: textValue(field(task, CARNET.fields.presentationFr)),
     presentation_en: textValue(field(task, CARNET.fields.presentationEn)),
   };
