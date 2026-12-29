@@ -50,7 +50,9 @@ describe("adresse de l'application", () => {
     expect(trustedOrigin("https://project--41b1075b-2b17-4a5b-8120-aca5edc05f47-dev.lovable.app")).toBe("https://project--41b1075b-2b17-4a5b-8120-aca5edc05f47-dev.lovable.app");
     expect(trustedOrigin("https://id-preview--autre-projet.lovable.app")).toBe(DEFAULT_APP_ORIGIN);
     expect(trustedOrigin("https://boutique.artdevie.co")).toBe(DEFAULT_APP_ORIGIN);
-    expect(DEFAULT_APP_ORIGIN).toBe("https://app.artdevie.co");
+    expect(DEFAULT_APP_ORIGIN).toBe("https://concierge-artdevie.lovable.app");
+    expect(trustedOrigin("https://concierge-artdevie.lovable.app")).toBe("https://concierge-artdevie.lovable.app");
+    expect(trustedOrigin("https://concierge-artdevie.lovable.app.evil.com")).toBe(DEFAULT_APP_ORIGIN);
     expect(trustedOrigin("https://artdevie.co.evil.com")).toBe(DEFAULT_APP_ORIGIN);
     expect(trustedOrigin("https://evil.com")).toBe(DEFAULT_APP_ORIGIN);
     expect(trustedOrigin(null)).toBe(DEFAULT_APP_ORIGIN);
