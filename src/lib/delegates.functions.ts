@@ -186,9 +186,9 @@ export const getDelegateFileUrl = createServerFn({ method: "GET" })
     if (!file || !file.visible_to_member) return { ok: false as const, reason: "Ce document est introuvable." };
     const { data: request } = await admin.from("requests").select("id").eq("id", file.request_id).eq("delegate_record", delegation.id).maybeSingle();
     if (!request) return { ok: false as const, reason: "Ce document est introuvable." };
-    const { data: signed, error } = await admin.storage.from("request-files").createSignedUrl(file.path, 300, { download: file.name });
-    if (error || !signed) return { ok: false as const, reason: "Le téléchargement n’a pas pu être préparé." };
-    return { ok: true as const, url: signed.signedUrl as string };
+    // Aucun lien direct vers le stockage : ticket d'une minute, droit du proche revérifié au téléchargement.
+    const { fileDownloadPath } = await import("./file-ticket.server");
+    return { ok: true as const, url: fileDownloadPath("proche", (context as Ctx).userId, data.id) };
   });
 
 

@@ -39,17 +39,15 @@ export const sendMemberMessage = createServerFn({ method: "POST" })
 
 // ---- Lot 5.2 : documents visibles par le membre ----
 
-/** Lien signé (cinq minutes) vers un document : la RLS ne laisse lire au membre que les documents visibles de ses demandes. */
+/** Adresse de téléchargement d'un document (ticket d'une minute, droit revérifié au téléchargement) : la RLS ne laisse lire au membre que les documents visibles de ses demandes. */
 export const getMemberFileUrl = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: file } = await context.supabase.from("request_files").select("path, name").eq("id", data.id).maybeSingle();
     if (!file) return { ok: false as const, reason: "Ce document est introuvable." };
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: signed, error } = await supabaseAdmin.storage.from("request-files").createSignedUrl(file.path, 300, { download: file.name });
-    if (error || !signed) return { ok: false as const, reason: "Le téléchargement n’a pas pu être préparé." };
-    return { ok: true as const, url: signed.signedUrl };
+    const { fileDownloadPath } = await import("./file-ticket.server");
+    return { ok: true as const, url: fileDownloadPath("membre", context.userId, data.id) };
   });
 
 // ---- Annulation par le membre (analyse du 23 octobre) ----

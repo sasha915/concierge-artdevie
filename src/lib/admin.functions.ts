@@ -1336,7 +1336,7 @@ export const setRequestFileVisibility = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-/** Lien de téléchargement signé, valable cinq minutes. */
+/** Adresse de téléchargement : ticket d'une minute, appartenance à l'équipe revérifiée au téléchargement. */
 export const getRequestFileUrl = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
@@ -1344,9 +1344,8 @@ export const getRequestFileUrl = createServerFn({ method: "GET" })
     const { admin } = await assertTeam(context as Ctx);
     const { data: file } = await admin.from("request_files").select("path, name").eq("id", data.id).maybeSingle();
     if (!file) return { ok: false as const, reason: "Fichier introuvable." };
-    const { data: signed, error } = await admin.storage.from("request-files").createSignedUrl(file.path, 300, { download: file.name });
-    if (error || !signed) return { ok: false as const, reason: "Le lien de téléchargement n’a pas pu être créé." };
-    return { ok: true as const, url: signed.signedUrl };
+    const { fileDownloadPath } = await import("./file-ticket.server");
+    return { ok: true as const, url: fileDownloadPath("equipe", (context as Ctx).userId, data.id) };
   });
 
 // ---- Lot 5.3 : demandes de modification, avis ----

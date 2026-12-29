@@ -48,6 +48,7 @@ import { Route as ApiPublicCarnetWebhookRouteImport } from './routes/api/public/
 import { Route as ApiPublicClickupSyncRouteImport } from './routes/api/public/clickup-sync'
 import { Route as ApiPublicMollieWebhookRouteImport } from './routes/api/public/mollie-webhook'
 import { Route as ApiPublicNotifyConciergeRouteImport } from './routes/api/public/notify-concierge'
+import { Route as ApiPublicRequestFileRouteImport } from './routes/api/public/request-file'
 import { Route as AuthenticatedAdminDemandesIndexRouteImport } from './routes/_authenticated/admin.demandes.index'
 import { Route as AuthenticatedAdminDemandesRequestIdRouteImport } from './routes/_authenticated/admin.demandes.$requestId'
 import { Route as AuthenticatedAdminDemandesNouvelleRouteImport } from './routes/_authenticated/admin.demandes.nouvelle'
@@ -277,6 +278,11 @@ const ApiPublicNotifyConciergeRoute =
     path: '/api/public/notify-concierge',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicRequestFileRoute = ApiPublicRequestFileRouteImport.update({
+  id: '/api/public/request-file',
+  path: '/api/public/request-file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminDemandesIndexRoute =
   AuthenticatedAdminDemandesIndexRouteImport.update({
     id: '/demandes/',
@@ -354,6 +360,7 @@ export interface FileRoutesByFullPath {
   '/api/public/clickup-sync': typeof ApiPublicClickupSyncRoute
   '/api/public/mollie-webhook': typeof ApiPublicMollieWebhookRoute
   '/api/public/notify-concierge': typeof ApiPublicNotifyConciergeRoute
+  '/api/public/request-file': typeof ApiPublicRequestFileRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/adresses/': typeof AuthenticatedAdressesIndexRoute
   '/demandes/': typeof AuthenticatedDemandesIndexRoute
@@ -400,6 +407,7 @@ export interface FileRoutesByTo {
   '/api/public/clickup-sync': typeof ApiPublicClickupSyncRoute
   '/api/public/mollie-webhook': typeof ApiPublicMollieWebhookRoute
   '/api/public/notify-concierge': typeof ApiPublicNotifyConciergeRoute
+  '/api/public/request-file': typeof ApiPublicRequestFileRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/adresses': typeof AuthenticatedAdressesIndexRoute
   '/demandes': typeof AuthenticatedDemandesIndexRoute
@@ -449,6 +457,7 @@ export interface FileRoutesById {
   '/api/public/clickup-sync': typeof ApiPublicClickupSyncRoute
   '/api/public/mollie-webhook': typeof ApiPublicMollieWebhookRoute
   '/api/public/notify-concierge': typeof ApiPublicNotifyConciergeRoute
+  '/api/public/request-file': typeof ApiPublicRequestFileRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/adresses/': typeof AuthenticatedAdressesIndexRoute
   '/_authenticated/demandes/': typeof AuthenticatedDemandesIndexRoute
@@ -498,6 +507,7 @@ export interface FileRouteTypes {
     | '/api/public/clickup-sync'
     | '/api/public/mollie-webhook'
     | '/api/public/notify-concierge'
+    | '/api/public/request-file'
     | '/admin/'
     | '/adresses/'
     | '/demandes/'
@@ -544,6 +554,7 @@ export interface FileRouteTypes {
     | '/api/public/clickup-sync'
     | '/api/public/mollie-webhook'
     | '/api/public/notify-concierge'
+    | '/api/public/request-file'
     | '/admin'
     | '/adresses'
     | '/demandes'
@@ -592,6 +603,7 @@ export interface FileRouteTypes {
     | '/api/public/clickup-sync'
     | '/api/public/mollie-webhook'
     | '/api/public/notify-concierge'
+    | '/api/public/request-file'
     | '/_authenticated/admin/'
     | '/_authenticated/adresses/'
     | '/_authenticated/demandes/'
@@ -615,6 +627,7 @@ export interface RootRouteChildren {
   ApiPublicClickupSyncRoute: typeof ApiPublicClickupSyncRoute
   ApiPublicMollieWebhookRoute: typeof ApiPublicMollieWebhookRoute
   ApiPublicNotifyConciergeRoute: typeof ApiPublicNotifyConciergeRoute
+  ApiPublicRequestFileRoute: typeof ApiPublicRequestFileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -892,6 +905,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicNotifyConciergeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/request-file': {
+      id: '/api/public/request-file'
+      path: '/api/public/request-file'
+      fullPath: '/api/public/request-file'
+      preLoaderRoute: typeof ApiPublicRequestFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/demandes/': {
       id: '/_authenticated/admin/demandes/'
       path: '/demandes'
@@ -1056,6 +1076,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicClickupSyncRoute: ApiPublicClickupSyncRoute,
   ApiPublicMollieWebhookRoute: ApiPublicMollieWebhookRoute,
   ApiPublicNotifyConciergeRoute: ApiPublicNotifyConciergeRoute,
+  ApiPublicRequestFileRoute: ApiPublicRequestFileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
