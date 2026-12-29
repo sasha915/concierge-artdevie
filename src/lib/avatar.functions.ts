@@ -21,7 +21,7 @@ export const getMyAvatar = createServerFn({ method: "GET" })
     const ctx = context as Ctx;
     if (!(await ownProfile(ctx))) return { url: null };
     const { avatarUrls } = await import("./avatar.server");
-    const urls = await avatarUrls(await adminClient(), [ctx.userId]);
+    const urls = await avatarUrls(await adminClient(), [ctx.userId], ctx.userId);
     return { url: urls[ctx.userId] ?? null };
   });
 

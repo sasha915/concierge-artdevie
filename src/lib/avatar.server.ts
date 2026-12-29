@@ -1,7 +1,8 @@
 import { avatarPath, avatarProblem } from "./avatar-rules";
+import { photoUrl } from "./photo-pass-rules";
+import { issuePhotoPass } from "./photo.server";
 
 const BUCKET = "avatars";
-const LINK_SECONDS = 3600;
 
 type Result = { ok: true } | { ok: false; reason: string };
 
@@ -37,18 +38,20 @@ export async function clearAvatar(admin: any, userId: string): Promise<Result> {
   return { ok: true };
 }
 
-/** Liens temporaires (1 h) vers les photos des comptes demandés, par identifiant. */
-export async function avatarUrls(admin: any, userIds: string[]): Promise<Record<string, string>> {
+/**
+ * Adresses des photos des comptes demandés, par identifiant, pour le compte qui regarde (viewerId).
+ * Aucun lien direct vers le stockage : l'image passe par l'application, qui relit le droit à chaque consultation.
+ */
+export async function avatarUrls(admin: any, userIds: string[], viewerId: string): Promise<Record<string, string>> {
   const ids = [...new Set(userIds)].slice(0, 500);
   if (!ids.length) return {};
   const { data: rows } = await admin.from("profiles").select("id, avatar_path").in("id", ids).not("avatar_path", "is", null);
-  const byPath = new Map<string, string>((rows ?? []).map((r: { id: string; avatar_path: string }) => [r.avatar_path, r.id]));
-  if (!byPath.size) return {};
-  const { data: signed } = await admin.storage.from(BUCKET).createSignedUrls([...byPath.keys()], LINK_SECONDS);
+  if (!rows?.length) return {};
+  const pass = issuePhotoPass(viewerId);
   const out: Record<string, string> = {};
-  for (const s of signed ?? []) {
-    const id = s.path ? byPath.get(s.path) : undefined;
-    if (id && s.signedUrl) out[id] = s.signedUrl;
+  for (const r of rows as Array<{ id: string; avatar_path: string }>) {
+    const url = photoUrl("profil", r.id, r.avatar_path, pass);
+    if (url) out[r.id] = url;
   }
   return out;
 }

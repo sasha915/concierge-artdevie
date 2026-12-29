@@ -318,7 +318,7 @@ function ChangeBanner({ requestId, busy, run }: { requestId: string; busy: boole
   </section>;
 }
 
-/** Lot 5.2 — pièces jointes : visibles par le membre ou internes, téléchargement par lien signé. */
+/** Lot 5.2 — pièces jointes : visibles par le membre ou internes, téléchargement après revérification de l’accès. */
 function FilesBlock({ requestId, busy, run }: { requestId: string; busy: boolean; run: Run }) {
   const { data: files = [], isLoading, isError } = useQuery(requestFilesQuery(requestId));
   const upload = useServerFn(uploadRequestFile);

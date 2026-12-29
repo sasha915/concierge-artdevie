@@ -372,6 +372,13 @@
       "when": 1798573822521,
       "tag": "0052_controles_acces_lies_a_l_appelant",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798574175674,
+      "tag": "0053_photos_servies_par_l_application",
+      "breakpoints": true
     }
   ]
 }

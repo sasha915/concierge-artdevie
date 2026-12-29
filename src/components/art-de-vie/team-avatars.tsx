@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getAvatarUrls } from "@/lib/admin.functions";
 
-/** Photos des comptes affichés dans l'espace équipe, par identifiant (liens signés d'une heure). */
+/** Photos des comptes affichés dans l'espace équipe, par identifiant (droit relu à chaque affichage). */
 export function useAvatarUrls(ids: ReadonlyArray<string | null | undefined>): Record<string, string> {
   const fetchUrls = useServerFn(getAvatarUrls);
   const list = [...new Set(ids.filter((x): x is string => !!x))].sort();

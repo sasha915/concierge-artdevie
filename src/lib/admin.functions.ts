@@ -931,13 +931,10 @@ export const listOffersAdmin = createServerFn({ method: "GET" })
     if (error) ({ data, error } = await read(""));
     if (error) throw new Error("Lecture des offres impossible.");
     const rows = ((data ?? []) as Array<Record<string, any>>).map((o) => ({ address_id: null, experience_id: null, ends_on: null, clickup_task_id: null, ...o })) as Array<AdminOffer & { image_url: string | null }>;
-    const paths = rows.map((o) => o.image_url).filter((p): p is string => !!p);
-    const signed: Record<string, string> = {};
-    if (paths.length) {
-      const { data: s } = await admin.storage.from("offer-images").createSignedUrls(paths, 3600);
-      for (const x of s ?? []) if (x.path && x.signedUrl) signed[x.path] = x.signedUrl;
-    }
-    return rows.map((o) => ({ ...o, preview_url: o.image_url ? signed[o.image_url] ?? null : null }));
+    const { issuePhotoPass } = await import("./photo.server");
+    const { photoUrl } = await import("./photo-pass-rules");
+    const pass = issuePhotoPass((context as Ctx).userId);
+    return rows.map((o) => ({ ...o, preview_url: photoUrl("offre", o.id, o.image_url, pass) }));
   });
 
 /**
@@ -989,7 +986,7 @@ export const getAvatarUrls = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<Record<string, string>> => {
     const { admin } = await assertTeam(context as Ctx);
     const { avatarUrls } = await import("./avatar.server");
-    return avatarUrls(admin, data.ids);
+    return avatarUrls(admin, data.ids, (context as Ctx).userId);
   });
 
 /** Photo d'un membre déposée par un administrateur (par exemple à l'accueil d'un nouveau membre). */
@@ -1920,13 +1917,10 @@ export const listTeamAddresses = createServerFn({ method: "GET" })
     if (error && /instagram/i.test(error.message)) ({ data, error } = await read(""));
     if (error) throw new Error("Le carnet n’a pas pu être chargé.");
     const rows = (data ?? []) as unknown as Array<Omit<TeamAddress, "photo_url"> & { photo_path: string | null }>;
-    const paths = rows.map((r) => r.photo_path).filter((p): p is string => !!p);
-    const signed: Record<string, string> = {};
-    if (paths.length) {
-      const { data: s } = await admin.storage.from("address-photos").createSignedUrls(paths, 3600);
-      for (const x of s ?? []) if (x.path && x.signedUrl) signed[x.path] = x.signedUrl;
-    }
-    return rows.map(({ photo_path, ...r }) => ({ ...r, photo_url: photo_path ? signed[photo_path] ?? null : null }));
+    const { issuePhotoPass } = await import("./photo.server");
+    const { photoUrl } = await import("./photo-pass-rules");
+    const pass = issuePhotoPass((context as Ctx).userId);
+    return rows.map(({ photo_path, ...r }) => ({ ...r, photo_url: photoUrl("adresse", r.id, photo_path, pass) }));
   });
 
 export type TeamExperience = {
@@ -1946,13 +1940,10 @@ export const listTeamExperiences = createServerFn({ method: "GET" })
     // Migration 0044 pas encore passée : liste vide plutôt qu'une erreur.
     if (error) return [];
     const rows = (data ?? []) as unknown as Array<Omit<TeamExperience, "photo_url"> & { photo_path: string | null }>;
-    const paths = rows.map((r) => r.photo_path).filter((p): p is string => !!p);
-    const signed: Record<string, string> = {};
-    if (paths.length) {
-      const { data: s } = await admin.storage.from("address-photos").createSignedUrls(paths, 3600);
-      for (const x of s ?? []) if (x.path && x.signedUrl) signed[x.path] = x.signedUrl;
-    }
-    return rows.map(({ photo_path, ...r }) => ({ ...r, photo_url: photo_path ? signed[photo_path] ?? null : null }));
+    const { issuePhotoPass } = await import("./photo.server");
+    const { photoUrl } = await import("./photo-pass-rules");
+    const pass = issuePhotoPass((context as Ctx).userId);
+    return rows.map(({ photo_path, ...r }) => ({ ...r, photo_url: photoUrl("experience", r.id, photo_path, pass) }));
   });
 
 /** Prestataires vus par l'équipe (6 décembre) : lecture directe de ClickUp, rien n'est copié côté membres. */

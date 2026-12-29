@@ -7,7 +7,7 @@ import { getMyAvatar, removeMyAvatar, uploadMyAvatar } from "@/lib/avatar.functi
 import { toAvatarJpeg } from "@/lib/image-resize";
 import { t } from "@/lib/i18n";
 
-const STALE = 30 * 60 * 1000; // les liens signés valent une heure
+const STALE = 30 * 60 * 1000; // le laissez-passer des photos vaut six heures
 
 /** Photo du compte connecté (membre ou équipe). */
 export function useMyAvatar(enabled = true): string | null {
