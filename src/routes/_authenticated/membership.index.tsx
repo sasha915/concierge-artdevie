@@ -12,6 +12,7 @@ import { isAdminQuery } from "@/lib/admin-queries";
 import { t, tPair } from "@/lib/i18n";
 import { LegalLinks } from "@/components/art-de-vie/legal-links";
 import { hasAssignedConcierge } from "@/lib/plan-rules";
+import { DeleteAccount } from "@/components/art-de-vie/delete-account";
 
 export const Route = createFileRoute("/_authenticated/membership/")({
   head: () => ({
@@ -96,6 +97,8 @@ function Page() {
         <span className="lg:order-2">{t("Se déconnecter")}</span>
         <span className="flex size-9 items-center justify-center rounded-full border border-foreground/24 lg:order-1 lg:size-auto lg:border-0"><LogOut className="size-4" /></span>
       </button>
+      {/* 29 décembre : suppression du compte depuis l'application (exigence d'Apple et de Google). */}
+      {profile && !isAdmin && <DeleteAccount onDeleted={signOut} />}
       <LegalLinks className="px-2 lg:basis-full" />
     </div>
   );

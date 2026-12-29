@@ -10,6 +10,7 @@ import { exactLike } from "@/lib/delegate-rules";
 import { trustedOrigin } from "@/lib/app-origin";
 import { mollie, mollieKey, statusLabel, type MolliePayment } from "./mollie.server";
 import { translate } from "@/lib/i18n";
+import { disableAccount, memberSubscription, revokeSessions } from "./account.server";
 
 type Ctx = { supabase: any; userId: string };
 
@@ -38,12 +39,6 @@ async function assertTeam(context: Ctx) {
 }
 
 /** Administrateur seul, session d'équipe déverrouillée. */
-/** Ferme les sessions d'un compte désactivé ; un échec est journalisé sans bloquer (l'accès aux données est déjà coupé). */
-async function revokeSessions(admin: any, userId: string) {
-  const { error } = await admin.rpc("revoke_user_sessions", { _user_id: userId });
-  if (error) console.error("[revokeSessions] sessions non fermées", userId, error.message);
-}
-
 async function assertAdmin(context: Ctx) {
   const role = await teamRoleOf(context);
   if (role !== "admin") throw new Error("Forbidden");
@@ -78,14 +73,6 @@ async function teamIds(admin: any): Promise<string[]> {
 
 function originOf(): string {
   return trustedOrigin(getRequest().headers.get("origin"));
-}
-
-/** Abonnement Mollie réel d'un membre (la réservation « en_cours: » n'en est pas un). */
-async function memberSubscription(admin: any, memberId: string): Promise<{ customerId: string; subscriptionId: string } | null> {
-  const { data: p } = await admin.from("profiles").select("mollie_customer_id, mollie_subscription_id").eq("id", memberId).maybeSingle();
-  const sub = p?.mollie_subscription_id as string | null | undefined;
-  if (!p?.mollie_customer_id || !sub || sub.startsWith("en_cours:")) return null;
-  return { customerId: p.mollie_customer_id as string, subscriptionId: sub };
 }
 
 /**
@@ -171,6 +158,60 @@ export const createMember = createServerFn({ method: "POST" })
       return { ok: false as const, reason: "La fiche du membre n’a pas pu être enregistrée ; rien n’a été créé." };
     }
     return { ok: true as const, id: created.user.id };
+  });
+
+/**
+ * Compte de démonstration (29 décembre) : un membre fictif pour les vérificateurs d'Apple et de Google, avec trois
+ * demandes d'exemple. Aucune alerte WhatsApp ni envoi ClickUp (is_demo, migration 0054). Le mot de passe n'est jamais
+ * fixé ici : l'administrateur envoie ensuite l'invitation depuis la fiche et choisit lui-même le mot de passe.
+ */
+export const createDemoMember = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ email: z.string().trim().email().max(160) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const admin = await assertAdmin(context as Ctx);
+    const { data: existing, error: columnError } = await (admin as any).from("profiles").select("id").eq("is_demo", true).limit(1);
+    if (columnError) return { ok: false as const, reason: "Appliquez d’abord la migration 0054 dans Lovable." };
+    if (existing?.length) return { ok: false as const, reason: "Le compte de démonstration existe déjà.", id: existing[0].id as string };
+    const { data: created, error } = await admin.auth.admin.createUser({
+      email: data.email.toLowerCase(),
+      email_confirm: true,
+      password: crypto.randomUUID() + crypto.randomUUID(),
+      user_metadata: { full_name: "Compte de démonstration", phone: null },
+      app_metadata: { account_kind: "membre" },
+    });
+    if (error || !created.user) {
+      const already = /already|exist|registered/i.test(error?.message ?? "");
+      return { ok: false as const, reason: already ? "Cette adresse correspond déjà à un compte." : "La création du compte a échoué." };
+    }
+    const id = created.user.id;
+    // Marqué « démonstration » avant toute demande : ni alerte ni ClickUp, même pour la fiche elle-même.
+    const { data: saved, error: profileError } = await (admin as any).from("profiles").update({
+      is_demo: true,
+      full_name: "Compte de démonstration",
+      plan: "Essentiel",
+      role_label: "Membre Essentiel",
+      concierge_referent: null,
+      concierge_whatsapp: null,
+    }).eq("id", id).select("id").maybeSingle();
+    if (profileError || !saved) {
+      await admin.auth.admin.deleteUser(id);
+      return { ok: false as const, reason: "La fiche de démonstration n’a pas pu être enregistrée ; rien n’a été créé." };
+    }
+    const { demoRequests } = await import("./account-rules");
+    const { todayParis } = await import("./billing-webhook-rules");
+    for (const r of demoRequests(todayParis())) {
+      const { data: row, error: requestError } = await (admin as any).from("requests").insert({
+        user_id: id,
+        ...r,
+        concierge: "Équipe Art de Vie",
+        concierge_id: null,
+        image_key: REQUEST_IMAGE[r.category as keyof typeof REQUEST_IMAGE] ?? "entree-de-nuit",
+      }).select("id").single();
+      if (requestError || !row) return { ok: true as const, id, warning: "Compte créé, mais toutes les demandes d’exemple n’ont pas pu l’être." };
+      await logEvent(admin, { request_id: row.id, actor_id: context.userId, kind: "créée par l'équipe", detail: "Démonstration" });
+    }
+    return { ok: true as const, id };
   });
 
 export const updateMember = createServerFn({ method: "POST" })
@@ -282,50 +323,17 @@ export const setMemberDisabled = createServerFn({ method: "POST" })
     if (data.id === (context as Ctx).userId) {
       return { ok: false as const, reason: "Vous ne pouvez pas désactiver votre propre compte." };
     }
-    // Désactivation : le prélèvement automatique est arrêté chez Mollie avant tout le reste.
-    if (data.disabled) {
-      const sub = await memberSubscription(admin, data.id);
-      if (sub) {
-        try {
-          const { mollie } = await import("./mollie.server");
-          await mollie(`/customers/${sub.customerId}/subscriptions/${sub.subscriptionId}`, { method: "DELETE" });
-        } catch (err) {
-          if (!String(err).includes("Mollie 404") && !String(err).includes("Mollie 422")) {
-            console.error("[setMemberDisabled] abonnement Mollie non arrêté", err);
-            return { ok: false as const, reason: "Le prélèvement automatique n’a pas pu être arrêté ; le compte n’a pas été désactivé." };
-          }
-        }
-        await admin.from("profiles").update({ mollie_subscription_id: null }).eq("id", data.id);
-      } else {
-        // Abonnement en cours de création (« en_cours: ») ou non enregistré : tout abonnement actif du membre chez Mollie est arrêté.
-        const { data: p } = await admin.from("profiles").select("mollie_customer_id").eq("id", data.id).maybeSingle();
-        if (p?.mollie_customer_id) {
-          try {
-            const { mollie, mollieKey } = await import("./mollie.server");
-            if (mollieKey()) {
-              const list = await mollie<{ _embedded?: { subscriptions?: Array<{ id: string; status: string }> } }>(`/customers/${p.mollie_customer_id}/subscriptions?limit=50`);
-              for (const s of list._embedded?.subscriptions ?? []) {
-                if (s.status === "active" || s.status === "pending") await mollie(`/customers/${p.mollie_customer_id}/subscriptions/${s.id}`, { method: "DELETE" });
-              }
-            }
-          } catch (err) {
-            console.error("[setMemberDisabled] abonnements Mollie non vérifiés", err);
-            return { ok: false as const, reason: "Le prélèvement automatique n’a pas pu être vérifié chez Mollie ; le compte n’a pas été désactivé." };
-          }
-          await admin.from("profiles").update({ mollie_subscription_id: null }).eq("id", data.id);
-        }
-      }
-    }
-    const { error } = await admin.auth.admin.updateUserById(data.id, { ban_duration: data.disabled ? "876000h" : "none" });
+    if (data.disabled) return disableAccount(admin, data.id);
+    // Réactivation : une demande de suppression faite par le membre est levée avec elle.
+    const { error } = await admin.auth.admin.updateUserById(data.id, { ban_duration: "none" });
     if (error) return { ok: false as const, reason: "L’opération a échoué." };
-    const { error: profileError } = await admin.from("profiles").update({ disabled_at: data.disabled ? new Date().toISOString() : null }).eq("id", data.id);
+    let { error: profileError } = await (admin as any).from("profiles").update({ disabled_at: null, deletion_requested_at: null }).eq("id", data.id);
+    // Migration 0054 pas encore passée : la colonne n'existe pas.
+    if (profileError && /deletion_requested_at/.test(profileError.message)) ({ error: profileError } = await admin.from("profiles").update({ disabled_at: null }).eq("id", data.id));
     if (profileError) {
-      // La fiche et la connexion doivent dire la même chose : on revient à l'état précédent.
-      await admin.auth.admin.updateUserById(data.id, { ban_duration: data.disabled ? "none" : "876000h" });
+      await admin.auth.admin.updateUserById(data.id, { ban_duration: "876000h" });
       return { ok: false as const, reason: "L’opération a échoué ; rien n’a été modifié." };
     }
-    // Sessions ouvertes fermées sur-le-champ ; les règles d'accès (account_enabled) coupent aussi un jeton encore valide.
-    if (data.disabled) await revokeSessions(admin, data.id);
     return { ok: true as const };
   });
 
@@ -1141,13 +1149,23 @@ async function dashboardWatch(admin: any, role: TeamRole, rows: Array<{ id: stri
     reason: notificationFailureLabel(a.reason),
     created_at: a.created_at,
   }));
-  if (role !== "admin") return { staleRequests, renewals, pendingChanges, signatureWithoutWhatsapp, failedAlerts, failedInvoices: null, receivedReferrals: null, failedCharges: null };
-  const [{ data: invoices }, { data: referrals }, { data: failures }] = await Promise.all([
+  if (role !== "admin") return { staleRequests, renewals, pendingChanges, signatureWithoutWhatsapp, failedAlerts, failedInvoices: null, receivedReferrals: null, failedCharges: null, deletionRequests: null };
+  const [{ data: invoices }, { data: referrals }, { data: failures }, { data: deletions }] = await Promise.all([
     admin.from("invoices").select("id, number, user_id, amount_cents, status, issued_on").in("status", [...FAILED_INVOICE_STATUSES]).order("issued_on", { ascending: false }),
     admin.from("referrals").select("id, full_name, inviter_id, created_at").eq("status", "Invitation envoyée").order("created_at", { ascending: true }),
     admin.from("payment_failures").select("id, user_id, amount_cents, status, created_at").is("resolved_at", null).order("created_at", { ascending: false }).limit(50),
+    // 29 décembre : comptes fermés par le membre lui-même, à anonymiser (migration 0054 ; sans elle, liste vide).
+    admin.from("profiles").select("id, full_name, email, deletion_requested_at").not("deletion_requested_at", "is", null).order("deletion_requested_at", { ascending: true }),
   ]);
+  const { isAnonymized, ERASURE_DAYS } = await import("./account-rules");
+  const deletionRequests = ((deletions ?? []) as Array<{ id: string; full_name: string | null; email: string | null; deletion_requested_at: string }>)
+    .filter((p) => !isAnonymized(p))
+    .map((p) => {
+      const due = new Date(new Date(p.deletion_requested_at).getTime() + ERASURE_DAYS * 86400000).toISOString().slice(0, 10);
+      return { id: p.id, full_name: p.full_name ?? "", requested_at: p.deletion_requested_at, due };
+    });
   return {
+    deletionRequests,
     staleRequests,
     renewals,
     pendingChanges,

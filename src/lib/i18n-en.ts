@@ -390,6 +390,17 @@ export const EN: Record<string, string> = {
   "Langue de l’application": "App language",
   "Administration": "Administration",
   "Se déconnecter": "Sign out",
+  "Supprimer mon compte": "Delete my account",
+  "Supprimer votre compte ?": "Delete your account?",
+  "Votre compte est fermé immédiatement et vous êtes déconnecté ; le prélèvement de votre adhésion est arrêté. Vos informations, vos demandes et vos échanges sont effacés sous {days} jours. Seules vos factures sont conservées, comme la loi nous y oblige. Cette décision est définitive.": "Your account is closed immediately and you are signed out; your membership direct debit is stopped. Your details, requests and conversations are erased within {days} days. Only your invoices are kept, as the law requires. This decision is final.",
+  "Conserver mon compte": "Keep my account",
+  "Fermeture en cours…": "Closing…",
+  "Votre compte est fermé.": "Your account is closed.",
+  "Votre compte n’a pas pu être fermé. Réessayez dans un instant ou écrivez-nous.": "Your account could not be closed. Please try again in a moment or write to us.",
+  "Votre demande n’a pas pu être enregistrée. Réessayez dans un instant.": "Your request could not be saved. Please try again in a moment.",
+  "Un compte de l’équipe ne se supprime pas depuis l’espace membre.": "A team account cannot be deleted from the member area.",
+  "Ce compte n’a pas de fiche membre.": "This account has no member record.",
+  "Ce compte est déjà fermé.": "This account is already closed.",
   "« Le luxe véritable, c’est le temps rendu à l’essentiel. »": "“True luxury is time given back to what matters.”",
 
   // ---- Vos informations, langue, préférences ----

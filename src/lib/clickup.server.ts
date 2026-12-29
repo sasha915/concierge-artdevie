@@ -103,6 +103,9 @@ export async function syncMember(admin: any, memberId: string, dir: Directory): 
   if (!p) return null;
   // Comptes de l'équipe et comptes anonymisés : rien n'est envoyé à ClickUp.
   if (!p.plan || (p.full_name === "Membre supprimé" && !p.email) || (await isTeamAccount(admin, memberId))) return p.clickup_task_id ?? null;
+  // Compte de démonstration (vérificateurs Apple et Google) : rien n'est envoyé à ClickUp.
+  const { isDemoAccount } = await import("./account.server");
+  if (await isDemoAccount(admin, memberId)) return p.clickup_task_id ?? null;
 
   const values: FicheValues = {
     name: p.full_name.trim() || "Membre",
@@ -170,6 +173,8 @@ export async function syncRequest(admin: any, requestId: string, dir: Directory)
   if (!r) return;
   const { data: member } = await admin.from("profiles").select("id, full_name, email, plan, clickup_task_id").eq("id", r.user_id).maybeSingle();
   if (!member || (member.full_name === "Membre supprimé" && !member.email)) return;
+  const { isDemoAccount } = await import("./account.server");
+  if (await isDemoAccount(admin, member.id)) return;
 
   const fiche = member.clickup_task_id ?? (await syncMember(admin, member.id, dir));
   const [{ data: proposals }, { data: invoices }, { data: review }, concierge, delegate, place] = await Promise.all([

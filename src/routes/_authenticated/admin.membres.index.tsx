@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/art-de-vie/cards";
 import { Title } from "@/components/art-de-vie/v3";
 import { membersQuery, type AdminMember } from "@/lib/admin-queries";
-import { convertReferral, createMember, sendMemberInvite, setMemberDisabled } from "@/lib/admin.functions";
+import { convertReferral, createDemoMember, createMember, sendMemberInvite, setMemberDisabled } from "@/lib/admin.functions";
 import { useNavigate } from "@tanstack/react-router";
 import { MEMBER_PLANS, hasAssignedConcierge, withPlan, type MemberPlan } from "@/lib/plan-rules";
 
@@ -165,9 +165,41 @@ function Page() {
       </div>
       <Button type="submit" variant="primary" size="lg" className="mt-6 w-full" disabled={busy}>{busy ? "Création…" : "Créer le membre"}</Button>
     </form>
+    <DemoAccount />
     </div>}
     </div>
   </AdminShell>;
+}
+
+/**
+ * Compte de démonstration (29 décembre) : pour les vérificateurs d'Apple et de Google. Trois demandes d'exemple,
+ * ni alerte WhatsApp ni envoi ClickUp. Le mot de passe se choisit ensuite par l'invitation envoyée depuis la fiche.
+ */
+function DemoAccount() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const createDemo = useServerFn(createDemoMember);
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setMessage(null);
+    try {
+      const r = await createDemo({ data: { email } });
+      if (!r.ok) { setMessage(r.reason); return; }
+      await queryClient.invalidateQueries({ queryKey: ["admin", "members"] });
+      await navigate({ to: "/admin/membres/$memberId", params: { memberId: r.id } });
+    } catch { setMessage("Le compte de démonstration n’a pas pu être créé."); }
+    finally { setBusy(false); }
+  }
+  return <form className="team-panel mt-4 rounded-[28px] p-6" onSubmit={submit}>
+    <p className="eyebrow">Compte de démonstration</p>
+    <p className="mt-3 text-[13px] leading-5 text-muted-foreground">Pour la vérification d’Apple et de Google : un membre fictif avec trois demandes d’exemple, sans alerte WhatsApp ni envoi vers ClickUp. Choisissez ensuite son mot de passe avec « Invitation ».</p>
+    <div className="mt-4"><Field label="Adresse email du compte"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={160} placeholder="demo@…" /></Field></div>
+    {message && <p role="status" className="mt-3 text-[13px] text-muted-foreground">{message}</p>}
+    <Button type="submit" variant="soft" size="lg" className="mt-4 w-full" disabled={busy}>{busy ? "Création…" : "Créer le compte de démonstration"}</Button>
+  </form>;
 }
 
 /** Libellé relié à son champ (lecteurs d'écran) ; pour un groupe de boutons, le libellé nomme le groupe. */

@@ -32,6 +32,10 @@ function formatDate(value: string | null | undefined): string {
  * Destinataire : le concierge attribué au membre Signature, sinon le numéro commun.
  */
 export async function notifyConcierge(req: ConciergeRequest, message?: string): Promise<NotifyResult> {
+  // Compte de démonstration (vérificateurs Apple et Google, 29 décembre) : aucune alerte, et rien dans « À surveiller ».
+  const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
+  const { isDemoAccount } = await import("./account.server");
+  if (await isDemoAccount(admin, req.user_id)) return { skipped: "demo" };
   const result = await sendConciergeAlert(req, message);
   // Toute alerte non partie est gardée pour l'équipe (« À surveiller »), avec sa raison.
   if (!("sent" in result)) {

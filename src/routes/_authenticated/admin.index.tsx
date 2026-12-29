@@ -187,6 +187,7 @@ function WatchBlock({ watch }: { watch: Watch }) {
   const charges = watch.failedCharges ?? [];
   const noWhatsapp = watch.signatureWithoutWhatsapp ?? [];
   const alerts = watch.failedAlerts ?? [];
+  const deletions = watch.deletionRequests ?? [];
   const queryClient = useQueryClient();
   const resolveAlert = useServerFn(resolveNotificationFailure);
   const [resolving, setResolving] = useState<string | null>(null);
@@ -209,11 +210,14 @@ function WatchBlock({ watch }: { watch: Watch }) {
   }
   // Lot 5.4 : proches invités par les membres, à confirmer par l'équipe.
   const { data: delegates = [] } = useQuery(pendingDelegatesQuery);
-  const total = watch.staleRequests.length + watch.pendingChanges.length + watch.renewals.length + failed.length + referrals.length + delegates.length + charges.length + noWhatsapp.length + alerts.length;
+  const total = watch.staleRequests.length + watch.pendingChanges.length + watch.renewals.length + failed.length + referrals.length + delegates.length + charges.length + noWhatsapp.length + alerts.length + deletions.length;
   return <section aria-labelledby="watch-title" className="team-panel mt-6 min-w-0 rounded-[28px] p-6">
     <h2 id="watch-title" className="eyebrow team-mention">À surveiller</h2>
     {total === 0 ? <p className="mt-4 text-[14px] text-muted-foreground">Rien à signaler pour le moment.</p>
       : <div className="mt-4 grid min-w-0 gap-6 lg:grid-cols-2">
+        <WatchGroup title="Comptes supprimés par le membre, à anonymiser" count={deletions.length}>
+          {deletions.map((d) => <li key={d.id} className="border-b border-border last:border-0"><Link to="/admin/membres/$memberId" params={{ memberId: d.id }} className={watchLink}><WatchRow title={d.full_name || "Membre"} meta={`Demandé le ${formatShortDate(d.requested_at.slice(0, 10))} · fiche à anonymiser`} signal={`Avant le ${formatShortDate(d.due)}`} /></Link></li>)}
+        </WatchGroup>
         <WatchGroup title="Alertes WhatsApp et envois ClickUp en échec" count={alerts.length}>
           {alerts.map((a) => <li key={a.id} className="flex items-center gap-3 border-b border-border last:border-0">
             {a.request_id ? <Link to="/admin/demandes/$requestId" params={{ requestId: a.request_id }} className={`${watchLink} min-w-0 flex-1`}><WatchRow title={a.title} meta={`${a.kind}${a.member_name ? ` · ${a.member_name}` : ""} · ${formatShortDate(a.created_at.slice(0, 10))}`} signal={a.reason} /></Link>

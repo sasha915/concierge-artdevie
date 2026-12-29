@@ -379,6 +379,13 @@
       "when": 1798574175674,
       "tag": "0053_photos_servies_par_l_application",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1798574176674,
+      "tag": "0054_suppression_compte_et_demo",
+      "breakpoints": true
     }
   ]
 }
