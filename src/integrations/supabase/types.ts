@@ -720,10 +720,12 @@ export type Database = {
           concierge_referent: string | null
           concierge_whatsapp: string | null
           created_at: string
+          deletion_requested_at: string | null
           disabled_at: string | null
           email: string | null
           full_name: string
           id: string
+          is_demo: boolean
           language: string
           member_number: string
           member_since: string
@@ -747,10 +749,12 @@ export type Database = {
           concierge_referent?: string | null
           concierge_whatsapp?: string | null
           created_at?: string
+          deletion_requested_at?: string | null
           disabled_at?: string | null
           email?: string | null
           full_name?: string
           id: string
+          is_demo?: boolean
           language?: string
           member_number?: string
           member_since?: string
@@ -773,10 +777,12 @@ export type Database = {
           concierge_referent?: string | null
           concierge_whatsapp?: string | null
           created_at?: string
+          deletion_requested_at?: string | null
           disabled_at?: string | null
           email?: string | null
           full_name?: string
           id?: string
+          is_demo?: boolean
           language?: string
           member_number?: string
           member_since?: string
