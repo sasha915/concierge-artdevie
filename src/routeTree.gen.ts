@@ -17,6 +17,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAdminConnexionRouteImport } from './routes/_authenticated/admin-connexion'
 import { Route as AuthenticatedBienvenueRouteImport } from './routes/_authenticated/bienvenue'
 import { Route as AuthenticatedOffresRouteImport } from './routes/_authenticated/offres'
+import { Route as LegalPageRouteImport } from './routes/legal.$page'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminAdressesRouteImport } from './routes/_authenticated/admin.adresses'
 import { Route as AuthenticatedAdminAgendaRouteImport } from './routes/_authenticated/admin.agenda'
@@ -97,6 +98,11 @@ const AuthenticatedOffresRoute = AuthenticatedOffresRouteImport.update({
   id: '/offres',
   path: '/offres',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const LegalPageRoute = LegalPageRouteImport.update({
+  id: '/legal/$page',
+  path: '/legal/$page',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/',
@@ -340,6 +346,7 @@ export interface FileRoutesByFullPath {
   '/admin-connexion': typeof AuthenticatedAdminConnexionRoute
   '/bienvenue': typeof AuthenticatedBienvenueRoute
   '/offres': typeof AuthenticatedOffresRoute
+  '/legal/$page': typeof LegalPageRoute
   '/admin/adresses': typeof AuthenticatedAdminAdressesRoute
   '/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/admin/equipe': typeof AuthenticatedAdminEquipeRoute
@@ -387,6 +394,7 @@ export interface FileRoutesByTo {
   '/admin-connexion': typeof AuthenticatedAdminConnexionRoute
   '/bienvenue': typeof AuthenticatedBienvenueRoute
   '/offres': typeof AuthenticatedOffresRoute
+  '/legal/$page': typeof LegalPageRoute
   '/': typeof AuthenticatedIndexRoute
   '/admin/adresses': typeof AuthenticatedAdminAdressesRoute
   '/admin/agenda': typeof AuthenticatedAdminAgendaRoute
@@ -438,6 +446,7 @@ export interface FileRoutesById {
   '/_authenticated/admin-connexion': typeof AuthenticatedAdminConnexionRoute
   '/_authenticated/bienvenue': typeof AuthenticatedBienvenueRoute
   '/_authenticated/offres': typeof AuthenticatedOffresRoute
+  '/legal/$page': typeof LegalPageRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/admin/adresses': typeof AuthenticatedAdminAdressesRoute
   '/_authenticated/admin/agenda': typeof AuthenticatedAdminAgendaRoute
@@ -490,6 +499,7 @@ export interface FileRouteTypes {
     | '/admin-connexion'
     | '/bienvenue'
     | '/offres'
+    | '/legal/$page'
     | '/admin/adresses'
     | '/admin/agenda'
     | '/admin/equipe'
@@ -537,6 +547,7 @@ export interface FileRouteTypes {
     | '/admin-connexion'
     | '/bienvenue'
     | '/offres'
+    | '/legal/$page'
     | '/'
     | '/admin/adresses'
     | '/admin/agenda'
@@ -587,6 +598,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin-connexion'
     | '/_authenticated/bienvenue'
     | '/_authenticated/offres'
+    | '/legal/$page'
     | '/_authenticated/'
     | '/_authenticated/admin/adresses'
     | '/_authenticated/admin/agenda'
@@ -634,6 +646,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ConnexionRoute: typeof ConnexionRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  LegalPageRoute: typeof LegalPageRoute
   ApiPublicCarnetSyncRoute: typeof ApiPublicCarnetSyncRoute
   ApiPublicCarnetWebhookRoute: typeof ApiPublicCarnetWebhookRoute
   ApiPublicClickupSyncRoute: typeof ApiPublicClickupSyncRoute
@@ -700,6 +713,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/offres'
       preLoaderRoute: typeof AuthenticatedOffresRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/legal/$page': {
+      id: '/legal/$page'
+      path: '/legal/$page'
+      fullPath: '/legal/$page'
+      preLoaderRoute: typeof LegalPageRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/': {
       id: '/_authenticated/admin/'
@@ -1091,6 +1111,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ConnexionRoute: ConnexionRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  LegalPageRoute: LegalPageRoute,
   ApiPublicCarnetSyncRoute: ApiPublicCarnetSyncRoute,
   ApiPublicCarnetWebhookRoute: ApiPublicCarnetWebhookRoute,
   ApiPublicClickupSyncRoute: ApiPublicClickupSyncRoute,

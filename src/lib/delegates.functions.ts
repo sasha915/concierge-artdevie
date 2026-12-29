@@ -92,6 +92,38 @@ export const getMyDelegation = createServerFn({ method: "GET" })
     return { delegateName: delegation.fullName, memberName: delegation.memberName, language: delegation.language, timezone: delegation.timezone };
   });
 
+/**
+ * Suppression de son accès par le proche (29 décembre ; exigence d'Apple et de Google) : tous ses accès sont retirés,
+ * sa connexion bloquée et ses sessions fermées ; son adresse est effacée du compte et des invitations. Son prénom reste
+ * dans l'historique des demandes du membre (« Demandée par … »), qui appartient au membre.
+ */
+export const deleteMyDelegateAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const ctx = context as Ctx;
+    const admin = await adminClient();
+    const [{ data: profile }, { data: rows }] = await Promise.all([
+      admin.from("profiles").select("id").eq("id", ctx.userId).maybeSingle(),
+      admin.from("member_delegates").select("id, status, delegate_id").eq("delegate_id", ctx.userId),
+    ]);
+    // Un membre supprime son compte depuis Membership ; ici, seulement un compte de proche.
+    if (profile || !rows?.length) return { ok: false as const, reason: "Ce compte n’est pas un accès de proche." };
+    const { revokeDelegation } = await import("./delegates.server");
+    for (const row of rows as Array<{ id: string; status: string; delegate_id: string | null }>) {
+      if (row.status === "en_attente" || row.status === "actif") {
+        const r = await revokeDelegation(admin, row, ctx.userId);
+        if (!r.ok) return { ok: false as const, reason: "Votre accès n’a pas pu être supprimé. Réessayez dans un instant." };
+      }
+    }
+    const placeholder = `supprime-${ctx.userId}@invalid.artdevie.co`;
+    await admin.from("member_delegates").update({ email: placeholder, relation: null }).eq("delegate_id", ctx.userId);
+    const { error: banError } = await admin.auth.admin.updateUserById(ctx.userId, { ban_duration: "876000h", email: placeholder, email_confirm: true, user_metadata: {} });
+    if (banError) console.error("[deleteMyDelegateAccess] compte non anonymisé", banError.message);
+    const { revokeSessions } = await import("./account.server");
+    await revokeSessions(admin, ctx.userId);
+    return { ok: true as const };
+  });
+
 const delegateRequestCols = "id, category, status, title, description, scheduled_date, scheduled_time, guests, concierge, image_key, created_at";
 
 export type DelegateRequest = {

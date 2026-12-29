@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useSignOut } from "@/components/art-de-vie/use-delegation";
+import { DeleteAccount } from "@/components/art-de-vie/delete-account";
 import { formatDate, formatTime, imageFor, type RequestItem, requestPhoto } from "@/data/art-de-vie";
 import { delegateRequestQuery, delegateRequestsQuery } from "@/lib/adv-queries";
 import { firstName } from "@/lib/delegate-rules";
@@ -89,9 +90,15 @@ export function DelegateHome({ delegation }: { delegation: DelegationInfo }) {
       <section className="mt-6 rounded-[24px] border border-foreground/16 bg-glass p-5 text-[14px] leading-6 text-muted-foreground lg:p-7 lg:text-[16px] lg:leading-7">
         {t("Les propositions, les paiements et le compte de {name} restent de son seul ressort.", { name: firstName(delegation.memberName) })}
       </section>
-      <div className="mt-3"><SignOutButton /></div>
+      <div className="mt-3 grid gap-3"><SignOutButton /><DelegateDelete /></div>
     </AppShell>
   );
+}
+
+/** Suppression de son accès par le proche (29 décembre). */
+function DelegateDelete() {
+  const signOut = useSignOut();
+  return <DeleteAccount kind="proche" onDeleted={async () => { await signOut(); }} />;
 }
 
 /** Liste des demandes du proche. */
