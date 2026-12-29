@@ -3,8 +3,11 @@
  * Apple et Google exigent qu'un compte créé puisse être supprimé depuis l'application elle-même.
  */
 
-/** Délai annoncé au membre pour l'effacement de ses données (l'équipe anonymise la fiche depuis « À surveiller »). */
-export const ERASURE_DAYS = 30;
+/**
+ * Délai annoncé au membre pour l'effacement de ses données (l'équipe anonymise la fiche depuis « À surveiller ») :
+ * trois mois, comme la politique de confidentialité du site (décision de Sasha, 29 décembre).
+ */
+export const ERASURE_DAYS = 90;
 
 /** Raison du refus d'une suppression demandée par le compte lui-même, ou null si elle peut être faite. */
 export function selfDeletionRefusal(account: { hasProfile: boolean; isTeam: boolean; disabled: boolean }): string | null {

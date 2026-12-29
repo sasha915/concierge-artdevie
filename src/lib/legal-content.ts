@@ -36,7 +36,7 @@ export const LEGAL: Record<LegalPage, { fr: Doc; en: Doc }> = {
           "Les établissements et partenaires auprès desquels nous réservons pour vous reçoivent uniquement ce qu'exige votre réservation (par exemple un nom et un nombre de couverts).",
         ] },
         { title: "Combien de temps nous les gardons", paragraphs: [
-          "Tant que votre compte est ouvert. Si vous supprimez votre compte depuis l'application (Membership, « Supprimer mon compte »), il est fermé immédiatement et vos données sont effacées sous trente jours.",
+          "Tant que votre compte est ouvert. Si vous supprimez votre compte depuis l'application (Membership, « Supprimer mon compte »), il est fermé immédiatement et vos données sont effacées sous trois mois.",
           "Seules vos factures sont conservées dix ans, comme l'impose le droit comptable.",
         ] },
         { title: "Vos droits", paragraphs: [
@@ -65,7 +65,7 @@ export const LEGAL: Record<LegalPage, { fr: Doc; en: Doc }> = {
           "The venues and partners we book with on your behalf receive only what your booking requires (for example a name and the number of guests).",
         ] },
         { title: "How long we keep it", paragraphs: [
-          "For as long as your account is open. If you delete your account from the app (Membership, « Delete my account »), it is closed immediately and your data is erased within thirty days.",
+          "For as long as your account is open. If you delete your account from the app (Membership, « Delete my account »), it is closed immediately and your data is erased within three months.",
           "Only your invoices are kept for ten years, as accounting law requires.",
         ] },
         { title: "Your rights", paragraphs: [

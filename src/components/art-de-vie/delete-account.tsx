@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { deleteMyAccount } from "@/lib/account.functions";
 import { deleteMyDelegateAccess } from "@/lib/delegates.functions";
-import { ERASURE_DAYS } from "@/lib/account-rules";
 import { t } from "@/lib/i18n";
 
 /**
@@ -45,7 +44,7 @@ export function DeleteAccount({ onDeleted, kind = "membre" }: { onDeleted: () =>
       <p id="delete-account-text" className="mt-2 text-[14px] leading-6 text-muted-foreground">
         {kind === "proche"
           ? t("Votre accès est retiré immédiatement et vous êtes déconnecté ; votre adresse est effacée. Les demandes faites pour le membre restent dans son espace, à son nom. Cette décision est définitive.")
-          : t("Votre compte est fermé immédiatement et vous êtes déconnecté ; le prélèvement de votre adhésion est arrêté. Vos informations, vos demandes et vos échanges sont effacés sous {days} jours. Seules vos factures sont conservées, comme la loi nous y oblige. Cette décision est définitive.", { days: String(ERASURE_DAYS) })}
+          : t("Votre compte est fermé immédiatement et vous êtes déconnecté ; le prélèvement de votre adhésion est arrêté. Vos informations, vos demandes et vos échanges sont effacés sous trois mois. Seules vos factures sont conservées, comme la loi nous y oblige. Cette décision est définitive.")}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="destructive" disabled={busy} onClick={() => void confirm()}>{busy ? t("Fermeture en cours…") : t("Supprimer mon compte")}</Button>

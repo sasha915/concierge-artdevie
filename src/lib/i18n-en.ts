@@ -392,7 +392,7 @@ export const EN: Record<string, string> = {
   "Se déconnecter": "Sign out",
   "Supprimer mon compte": "Delete my account",
   "Supprimer votre compte ?": "Delete your account?",
-  "Votre compte est fermé immédiatement et vous êtes déconnecté ; le prélèvement de votre adhésion est arrêté. Vos informations, vos demandes et vos échanges sont effacés sous {days} jours. Seules vos factures sont conservées, comme la loi nous y oblige. Cette décision est définitive.": "Your account is closed immediately and you are signed out; your membership direct debit is stopped. Your details, requests and conversations are erased within {days} days. Only your invoices are kept, as the law requires. This decision is final.",
+  "Votre compte est fermé immédiatement et vous êtes déconnecté ; le prélèvement de votre adhésion est arrêté. Vos informations, vos demandes et vos échanges sont effacés sous trois mois. Seules vos factures sont conservées, comme la loi nous y oblige. Cette décision est définitive.": "Your account is closed immediately and you are signed out; your membership direct debit is stopped. Your details, requests and conversations are erased within three months. Only your invoices are kept, as the law requires. This decision is final.",
   "Conserver mon compte": "Keep my account",
   "Votre accès est retiré immédiatement et vous êtes déconnecté ; votre adresse est effacée. Les demandes faites pour le membre restent dans son espace, à son nom. Cette décision est définitive.": "Your access is removed immediately and you are signed out; your address is erased. Requests made for the member remain in their space, in their name. This decision is final.",
   "Ce compte n’est pas un accès de proche.": "This account is not a trusted-person access.",
