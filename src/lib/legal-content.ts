@@ -2,7 +2,7 @@
  * Pages légales de l'application (29 décembre) : brouillons à faire valider par Sasha, puis par un juriste, avant toute
  * ouverture aux membres ou dépôt sur l'App Store et Google Play (qui exigent une politique de confidentialité en ligne).
  * Textes publics : aucune formule nommée, aucun tarif, aucune promesse de concierge référent ni de demandes illimitées.
- * Les mentions entre crochets sont à compléter.
+ * Identifiants repris des mentions légales d'artdevie.co (29 décembre). Reste entre crochets : le médiateur de la consommation.
  */
 export type LegalPage = "confidentialite" | "conditions" | "remboursement";
 export const LEGAL_PAGES: readonly LegalPage[] = ["confidentialite", "conditions", "remboursement"];
@@ -11,8 +11,8 @@ export const LEGAL_UPDATED = "2026-12-29";
 type Section = { title: string; paragraphs: string[] };
 type Doc = { title: string; intro: string; sections: Section[] };
 
-const COMPANY_FR = "Art de Vie, société par actions simplifiée au capital de [montant] euros, immatriculée au RCS de Paris sous le numéro [numéro], dont le siège est situé 58 avenue de Wagram, 75017 Paris";
-const COMPANY_EN = "Art de Vie, a French simplified joint-stock company (SAS) with a share capital of [amount] euros, registered in Paris under number [number], whose registered office is at 58 avenue de Wagram, 75017 Paris, France";
+const COMPANY_FR = "Art de Vie, société par actions simplifiée au capital de 100 euros, immatriculée au RCS de Paris sous le numéro 988 132 866, dont le siège est situé 58 avenue de Wagram, 75017 Paris";
+const COMPANY_EN = "Art de Vie, a French simplified joint-stock company (SAS) with a share capital of 100 euros, registered in Paris under number 988 132 866, whose registered office is at 58 avenue de Wagram, 75017 Paris, France";
 
 export const LEGAL: Record<LegalPage, { fr: Doc; en: Doc }> = {
   confidentialite: {
@@ -89,7 +89,7 @@ export const LEGAL: Record<LegalPage, { fr: Doc; en: Doc }> = {
           "Elle est réglée selon la périodicité convenue, par prélèvement automatique ou à réception de facture. Elle se renouvelle à son échéance, sauf résiliation de votre part avant celle-ci ; la résiliation prend effet à la fin de la période en cours. Lorsque l'adhésion est prise en charge par un tiers, par exemple un club, les conditions convenues avec ce tiers s'appliquent.",
         ] },
         { title: "Les demandes et les prestations", paragraphs: [
-          "Nous recherchons, proposons et réservons pour vous des prestations fournies par des établissements et des partenaires tiers (restaurants, hôtels, transport, bien-être, événements…). Chaque prestation vous est présentée avec son prix et ses conditions avant toute confirmation de votre part.",
+          "Nous recherchons, proposons et réservons pour vous des prestations fournies par des établissements et des partenaires tiers (restaurants, hôtels, transport, bien-être, événements…). Lorsque nous réservons, nous agissons en votre nom et pour votre compte, comme mandataire. Chaque prestation vous est présentée avec son prix et ses conditions avant toute confirmation de votre part.",
           "Les prestations sont exécutées par ces tiers selon leurs propres conditions, notamment d'annulation, que nous vous communiquons. Nous faisons tout notre possible pour obtenir ce que vous demandez, sans pouvoir garantir la disponibilité d'une table, d'une chambre ou d'une place.",
           "Les prestations réservées pour vous vous sont facturées, avec, le cas échéant, la commission prévue par votre formule.",
         ] },
@@ -118,7 +118,7 @@ export const LEGAL: Record<LegalPage, { fr: Doc; en: Doc }> = {
           "It is paid at the agreed frequency, by direct debit or on invoice. It renews at the end of each period unless you cancel before then; cancellation takes effect at the end of the current period. When the membership is paid by a third party, such as a club, the terms agreed with that third party apply.",
         ] },
         { title: "Requests and services", paragraphs: [
-          "We search for, propose and book services provided by third-party venues and partners (restaurants, hotels, transport, wellness, events…). Each service is presented to you with its price and terms before you confirm it.",
+          "We search for, propose and book services provided by third-party venues and partners (restaurants, hotels, transport, wellness, events…). When we book, we act in your name and on your behalf, as your agent. Each service is presented to you with its price and terms before you confirm it.",
           "Services are carried out by these third parties under their own terms, including cancellation terms, which we pass on to you. We do our utmost to obtain what you ask for, but cannot guarantee the availability of a table, a room or a seat.",
           "Services booked for you are invoiced to you, together with any commission set by your plan.",
         ] },
