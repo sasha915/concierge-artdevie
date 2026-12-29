@@ -17,7 +17,7 @@ import { anonymizeMember, approveDelegate, removeMemberAvatar, setMemberAvatar, 
 import { DEFAULT_TIMEZONE, TIMEZONES } from "@/lib/timezone";
 import { todayParis } from "@/lib/billing-webhook-rules";
 import { monthLabel, shiftMonth, WELCOME_STEPS } from "@/lib/member-rules";
-import { delegateStatusLabel } from "@/lib/delegate-rules";
+import { delegateStatusLabel, shownEmail } from "@/lib/delegate-rules";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, PlanSelect } from "./admin.membres.index";
 import { hasAssignedConcierge, withPlan, type MemberPlan } from "@/lib/plan-rules";
@@ -332,7 +332,7 @@ function DelegatesBlock({ memberId, isAdmin }: { memberId: string; isAdmin: bool
       : <ul className="mt-3 divide-y divide-border">{delegates.map((d) => <li key={d.id} className="flex flex-wrap items-center gap-3 py-3">
           <div className="min-w-0 flex-1">
             <p className="text-[15px]">{d.full_name}{d.relation ? <span className="text-muted-foreground"> · {d.relation}</span> : null}</p>
-            <p className="mt-0.5 truncate text-[12px] text-muted-foreground">{d.email} · invité le {formatShortDate(d.invited_at.slice(0, 10))}</p>
+            <p className="mt-0.5 truncate text-[12px] text-muted-foreground">{shownEmail(d.email) ?? "Adresse effacée"} · invité le {formatShortDate(d.invited_at.slice(0, 10))}</p>
           </div>
           <span className="rounded-full border border-primary/25 px-3 py-1 text-[11px] font-medium">{delegateStatusLabel(d.status)}</span>
           {d.status === "en_attente" && <div className="flex gap-2">

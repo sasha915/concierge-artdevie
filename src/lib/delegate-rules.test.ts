@@ -58,3 +58,10 @@ describe("adresse de l'application", () => {
     expect(trustedOrigin(null)).toBe(DEFAULT_APP_ORIGIN);
   });
 });
+
+import { shownEmail } from "./delegate-rules";
+test("adresse d'un proche : masquée une fois effacée", () => {
+  expect(shownEmail("lea@exemple.fr")).toBe("lea@exemple.fr");
+  expect(shownEmail("supprime-11111111-1111-4111-8111-111111111111@invalid.artdevie.co")).toBeNull();
+  expect(shownEmail(null)).toBeNull();
+});

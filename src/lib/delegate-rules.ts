@@ -45,3 +45,9 @@ export function firstName(fullName: string | null | undefined): string {
 export function exactLike(value: string): string {
   return value.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
+
+/** Adresse affichée d'un proche : rien pour un accès supprimé par le proche lui-même (adresse effacée, 29 décembre). */
+export function shownEmail(email: string | null | undefined): string | null {
+  if (!email || /@invalid\.artdevie\.co$/i.test(email)) return null;
+  return email;
+}
