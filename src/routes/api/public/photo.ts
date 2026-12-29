@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { isPhotoKind, isUuid } from "@/lib/photo-pass-rules";
+import { isPhotoKind, isUuid } from "@/lib/photo-url";
 
 /**
  * Photos du carnet, des offres et des profils (29 décembre). L'image n'est plus servie par un lien direct vers l'espace

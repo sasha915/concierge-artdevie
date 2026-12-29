@@ -6,7 +6,7 @@ import type { Address, Experience, Invoice, Offer, Profile, Referral, RequestIte
 import { isOfferCurrent } from "./carnet-rules";
 import { todayParis } from "./billing-webhook-rules";
 import { photoPass } from "./photo-pass";
-import { photoUrl } from "./photo-pass-rules";
+import { photoUrl } from "./photo-url";
 
 export const requestsQuery = queryOptions({
   queryKey: ["requests"],

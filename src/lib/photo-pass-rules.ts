@@ -5,15 +5,12 @@
  * si bien qu'un compte désactivé ou sorti de l'équipe ne voit plus rien, même avec une adresse d'image récente.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { isUuid, type PhotoKind } from "./photo-url";
+
+// Parties sans cryptographie, utilisables dans le navigateur : voir photo-url.ts.
+export { PHOTO_KINDS, isPhotoKind, isUuid, photoUrl, photoVersion, type PhotoKind } from "./photo-url";
 
 export const PHOTO_PASS_SECONDS = 6 * 60 * 60;
-export const PHOTO_KINDS = ["adresse", "experience", "offre", "profil"] as const;
-export type PhotoKind = (typeof PHOTO_KINDS)[number];
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
-export const isPhotoKind = (v: unknown): v is PhotoKind => typeof v === "string" && (PHOTO_KINDS as readonly string[]).includes(v);
-
 const sign = (payload: string, key: string) => createHmac("sha256", key).update(payload, "utf8").digest("hex");
 
 export function signPhotoPass(userId: string, key: string, nowMs: number): string {
@@ -62,15 +59,3 @@ export function canSeePhoto(kind: PhotoKind, viewer: PhotoViewer, target: PhotoT
   return target.ownerId === viewer.userId || (viewer.team && viewer.gate);
 }
 
-/** Empreinte courte d'un fichier : change l'adresse de l'image quand la photo change, et sert de repère de cache. */
-export function photoVersion(source: string): string {
-  let h = 5381;
-  for (let i = 0; i < source.length; i++) h = ((h << 5) + h + source.charCodeAt(i)) >>> 0;
-  return h.toString(36);
-}
-
-/** Adresse d'une image à mettre dans la page ; null sans photo ou sans laissez-passer. */
-export function photoUrl(kind: PhotoKind, id: string, path: string | null | undefined, pass: string | null | undefined): string | null {
-  if (!path || !pass) return null;
-  return `/api/public/photo?k=${kind}&id=${encodeURIComponent(id)}&v=${photoVersion(path)}&p=${encodeURIComponent(pass)}`;
-}
